@@ -18,7 +18,7 @@ export class ElGenerator {
      */
     constructor(generator = undefined) {
         this.#generator_is_function = typeof generator === "function";
-        this.#generator = this.#generator_is_function ? generator : undefined;
+        this.#generator = generator;
     }
 
     /**
@@ -33,7 +33,7 @@ export class ElGenerator {
      */
     setGenerator(new_generator = undefined) {
         this.#generator_is_function = typeof new_generator === "function";
-        this.#generator = this.#generator_is_function ? new_generator : undefined;
+        this.#generator = new_generator;
     }
 
     /**

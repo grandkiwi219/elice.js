@@ -12,9 +12,9 @@ declare global {
     interface ElCSSStyleProperties extends CSS.Properties<string | number> {}
 
 
-    // El Control Center
+    // El Generator
 
-    type ElGeneratorItem<T> =  (() => T);
+    type ElGeneratorItem<T> = () => T;
 
 
     // El Property
