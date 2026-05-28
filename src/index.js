@@ -1,2 +1,2 @@
-export * from "./ElControlCenter.js";
+export * from "./ElGenerator.js";
 export * from "./ElProperty.js";

@@ -8,14 +8,14 @@
 */
 
 
-import { ElControlCenter } from "./ElControlCenter.js";
+import { ElGenerator } from "./ElGenerator.js";
 
 /**
  * @template V value
  * @template G generator
- * @extends {ElControlCenter}
+ * @extends {ElGenerator<G>}
  */
-export class ElProperty extends ElControlCenter{
+export class ElProperty extends ElGenerator {
 
     /**
      * @protected
@@ -72,12 +72,14 @@ export class ElProperty extends ElControlCenter{
 }
 
 
-/** @extends {ElProperty<any, ElGenerator<any>>} */
+/** 
+ * @extends {ElProperty<any, ElGeneratorItem<any>>}
+ */
 export class ElAttribute extends ElProperty {
 
     /**
      * @param {any} [value] 
-     * @param {ElGenerator<any>} [generator] 
+     * @param {ElGeneratorItem<any>} [generator] 
      */
     constructor(value, generator) {
         super(value, generator);
@@ -149,6 +151,7 @@ export class ElStyle extends ElProperty {
         if (!this.isDynamic())
             return false;
 
+        /* @ts-ignore */
         this.setValue(this.getGenerator()(this.#init_style));
 
         return true;

@@ -14,7 +14,7 @@ declare global {
 
     // El Control Center
 
-    type ElGenerator<T> =  (() => T);
+    type ElGeneratorItem<T> =  (() => T);
 
 
     // El Property
@@ -30,13 +30,13 @@ declare global {
     type ElClassGenerator = (init_class: ElInitClassValue) => ElClassValue | string | undefined;
 
     type ElXmlNSValue = 'MathML' | 'HTML' | 'SVG' | ElXmlNamespaceURI;
-    type ElXmlNSGenerator = ElGenerator<ElXmlNSValue>;
+    type ElXmlNSGenerator = ElGeneratorItem<ElXmlNSValue>;
 
     type ElTagValue = string;
-    type ElTagGenerator = ElGenerator<ElTagValue>;
+    type ElTagGenerator = ElGeneratorItem<ElTagValue>;
 
     type ElLiveElementValue = HTMLElement;
-    type ElLiveElementGenerator = ElGenerator<ElLiveElementValue>;
+    type ElLiveElementGenerator = ElGeneratorItem<ElLiveElementValue>;
 
 
     // El Node
