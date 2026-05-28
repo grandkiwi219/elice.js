@@ -1,0 +1,376 @@
+/* 
+# comment
+
+이 프로퍼티들은 함수 el 에서 실질적으로 사용되어야 할 예시) HTMLElement을 보조하기 위한 수단으로만 사용됩니다.
+즉, HTMLElement 객체에 저장하지 않고 외부에서 운용되는 또 하나의 데이터 저장소 개념으로써 존재합니다.
+
+참고용으로는 https://github.com/grandkiwi219/Novelpia-UIplus/blob/v4.1/src/assets/render.js 가 있습니다.
+*/
+
+
+import { ElControlCenter } from "./ElControlCenter.js";
+
+/**
+ * @template V value
+ * @template G generator
+ * @extends {ElControlCenter}
+ */
+export class ElProperty extends ElControlCenter{
+
+    /**
+     * @protected
+     * @type {V | undefined}
+     */
+    _value = undefined;
+
+    /**
+     * @param {V} [value] 
+     * @param {G} [generator] 
+     */
+    constructor(value = undefined, generator = undefined) {
+        super(generator);
+
+        this._value = value;
+    }
+
+    /**
+     * @returns {V | undefined}
+     */
+    getValue() {
+        return this._value;
+    }
+
+    /**
+     * @param {V} [new_value] 
+     * @returns {boolean}
+     */
+    setValue(new_value = undefined) {
+        this._value = new_value;
+        return true;
+    }
+
+    /**
+     * @returns {boolean}
+     */
+    updateValue() {
+        if (!this.isDynamic())
+            return false;
+
+        const old_value = this._value;
+
+        /* @ts-ignore */
+        this.setValue(this.getGenerator()());
+
+        return old_value === this._value;
+    }
+
+    cleanup() {
+        this.setValue();
+        this.setGenerator();
+    }
+
+}
+
+
+/** @extends {ElProperty<any, ElGenerator<any>>} */
+export class ElAttribute extends ElProperty {
+
+    /**
+     * @param {any} [value] 
+     * @param {ElGenerator<any>} [generator] 
+     */
+    constructor(value, generator) {
+        super(value, generator);
+    }
+
+}
+
+
+import { convertToCSSStyleProperties } from "./utils/utils.js";
+
+/**
+ * @extends {ElProperty<ElCSSStyleProperties, ElStyleGenerator>}
+ */
+export class ElStyle extends ElProperty {
+
+    /** @type {ElInitStyleValue} */
+    #init_style = undefined;
+
+    /**
+     * @param {ElStyleValue} [value] 
+     * @param {ElStyleGenerator} [generator] 
+     */
+    constructor(value, generator) {
+        super(undefined, generator);
+
+        this.setValue(value);
+    }
+
+    /**
+     * @param {ElInitStyleValue} [style]
+     */
+    initStyle(style = undefined) {
+        this.#init_style = style;
+    }
+
+    /**
+     * @param {ElStyleValue} [new_value]
+     * @returns {boolean}
+     */
+    setValue(new_value = undefined) {
+        switch (typeof new_value) {
+            case "string": {
+                const result = convertToCSSStyleProperties(new_value);
+
+                if (result) this._value = result;
+                else        return false;
+
+                break;
+            }
+
+            case "object": {
+                this._value = new_value/* include null */;
+                break;
+            }
+
+            case "undefined": {
+                this._value = undefined;
+                break;
+            }
+
+            default:
+                return false;
+        }
+
+        return true;
+    }
+
+    updateValue() {
+        if (!this.isDynamic())
+            return false;
+
+        this.setValue(this.getGenerator()(this.#init_style));
+
+        return true;
+    }
+
+    cleanup() {
+        super.cleanup();
+        this.#init_style = undefined;
+    }
+
+}
+
+
+/**
+ * @extends {ElProperty<ElClassValue, ElClassGenerator>}
+ */
+export class ElClass extends ElProperty {
+
+    /** @type {ElInitClassValue} */
+    #init_class = undefined;
+    /** @type {string} */
+    #str_value = "";
+
+    /**
+     * @param {ElClassValue | string} [value] 
+     * @param {ElClassGenerator} [generator] 
+     */
+    constructor(value, generator) {
+        super(undefined, generator);
+
+        this.setValue(value);
+    }
+
+    /**
+     * @param {ElInitClassValue} [classList]
+     */
+    initClass(classList = undefined) {
+        this.#init_class = classList;
+    }
+
+    /**
+     * @param {ElClassValue | string} [new_value]
+     */
+    setValue(new_value = undefined) {
+        if (typeof new_value === "string") {
+            this.#processValue(new_value);
+        }
+
+        else if (Array.isArray(new_value)) {
+            this.#filterArrayValue(new_value);
+        }
+
+        else if (!new_value) {
+            this.#str_value = "";
+            this._value = undefined;
+        }
+
+        else
+            return false;
+
+        return true;
+    }
+
+    /**
+     * @returns {boolean}
+     */
+    updateValue() {
+        if (!this.isDynamic())
+            return false;
+
+        const old_value = this.#str_value;
+
+        /* @ts-ignore */
+        this.setValue(this.getGenerator()(this.#init_class));
+
+        return old_value !== this.#str_value;
+    }
+
+    /**
+     * @param {ElClassValue} value 
+     */
+    #filterArrayValue(value) {
+        this._value = value;
+        this.#str_value = value.join(" ");
+    }
+
+    /**
+     * @param {string} value 
+     */
+    #processValue(value) {
+        this.#str_value = value;
+        this._value = value.split(" ");
+    }
+
+    toString() {
+        return this.#str_value;
+    }
+
+    cleanup() {
+        super.cleanup();
+        this.#init_class = undefined;
+        this.#str_value = "";
+    }
+
+}
+
+
+import { checkValidURL } from "./utils/utils.js";
+
+/**
+ * @extends {ElProperty<ElXmlNSValue, ElXmlNSGenerator>}
+ */
+export class ElXmlNS extends ElProperty {
+
+    /** @type {ElXmlNamespaceURI | undefined} */
+    #URI = undefined;
+
+    /**
+     * @param {ElXmlNSValue} [value] 
+     * @param {ElXmlNSGenerator} [generator] 
+     */
+    constructor(value, generator) {
+        super(value, generator);
+
+        this.setValue(value);
+    }
+
+    /**
+     * @param {ElXmlNSValue} [new_value] 
+     */
+    setValue(new_value = undefined) {
+        switch (new_value) {
+            case "MathML": {
+                this.#URI = "http://www.w3.org/1998/Math/MathML";
+                break;
+            }
+
+            case "HTML": {
+                this.#URI = "http://www.w3.org/1999/xhtml";
+                break;
+            }
+
+            case "SVG": {
+                this.#URI = "http://www.w3.org/2000/svg";
+                break;
+            }
+
+            case undefined:
+            case null: {
+                this.#URI = undefined;
+                this._value = undefined;
+                break;
+            }
+
+            default: {
+                if (new_value && checkValidURL(new_value)) {
+                    this.#URI = new_value;
+                    break;
+                }
+
+                return false;
+            }
+        }
+
+        this._value = new_value;
+        return true;
+    }
+
+    updateValue() {
+        if (!this.isDynamic())
+            return false;
+
+        const old_value = this.#URI;
+
+        /* @ts-ignore */
+        this.setValue(this.getGenerator()());
+
+        return old_value !== this.#URI;
+    }
+
+    /**
+     * @returns {ElXmlNamespaceURI | undefined} 
+     */
+    getURI() {
+        return this.#URI;
+    }
+
+    cleanup() {
+        super.cleanup();
+        this.#URI = undefined;
+    }
+
+}
+
+
+/**
+ * @extends {ElProperty<ElTagValue, ElTagGenerator>}
+ */
+export class ElTag extends ElProperty {
+
+    /**
+     * @param {ElTagValue} [value] 
+     * @param {ElTagGenerator} [generator] 
+     */
+    constructor(value, generator) {
+        super(value, generator);
+    }
+
+}
+
+
+/**
+ * @extends {ElProperty<ElLiveElementValue, ElLiveElementGenerator>}
+ */
+export class ElLiveElement extends ElProperty {
+
+    /**
+     * @param {ElLiveElementValue} [value] 
+     * @param {ElLiveElementGenerator} [generator] 
+     */
+    constructor(value, generator) {
+        super(value, generator);
+    }
+
+}

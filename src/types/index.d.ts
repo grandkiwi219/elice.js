@@ -1,0 +1,46 @@
+import * as CSS from "csstype";
+
+declare global {
+
+    // HTML attribute
+    
+    /**
+     * more information is {@link https://www.w3schools.com/xml/xml_namespaces.asp here}
+     */
+    type ElXmlNamespaceURI = string & {};
+
+    interface ElCSSStyleProperties extends CSS.Properties<string | number> {}
+
+
+    // El Control Center
+
+    type ElGenerator<T> =  (() => T);
+
+
+    // El Property
+
+    type ElStyleValue = ElCSSStyleProperties | string;
+    type ElInitStyleValue = ElCSSStyleProperties | undefined;
+    /** If the current environment is a browser and the target is an HTMLElement, 'init_style' exists. */
+    type ElStyleGenerator = (init_style: ElInitStyleValue) => ElStyleValue | undefined;
+
+    type ElClassValue = string[];
+    type ElInitClassValue = DOMTokenList | undefined;
+    /** If the current environment is a browser and the target is an HTMLElement, 'init_class' exists. */
+    type ElClassGenerator = (init_class: ElInitClassValue) => ElClassValue | string | undefined;
+
+    type ElXmlNSValue = 'MathML' | 'HTML' | 'SVG' | ElXmlNamespaceURI;
+    type ElXmlNSGenerator = ElGenerator<ElXmlNSValue>;
+
+    type ElTagValue = string;
+    type ElTagGenerator = ElGenerator<ElTagValue>;
+
+    type ElLiveElementValue = HTMLElement;
+    type ElLiveElementGenerator = ElGenerator<ElLiveElementValue>;
+
+
+    // El Node
+
+    type ElNodeType = "element" | "text" | "comment";
+
+}

@@ -1,0 +1,6 @@
+# test area
+test/*
+render.js
+
+# personal area
+.vscode/*

@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "noImplicitAny": false,
+
+    // 필요시 설정
+    "strictNullChecks": true,
+    "strict": true
+  },
+  "include": ["src/**/*"] 
+}

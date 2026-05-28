@@ -1,0 +1,34 @@
+{
+  "name": "elice.js",
+  "version": "0.1.0",
+  "description": "Make your web page",
+  "keywords": [
+    "frontend",
+    "javascript",
+    "ui"
+  ],
+  "homepage": "https://github.com/grandkiwi219/EliceJs#readme",
+  "bugs": {
+    "url": "https://github.com/grandkiwi219/EliceJs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/grandkiwi219/EliceJs.git"
+  },
+  "license": "MIT",
+  "author": "grand kiwi",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node test/index.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./*.js": "./src/*.js",
+    "./*": "./src/*.js",
+    "./utils": "./src/utils/utils.js"
+  },
+  "devDependencies": {
+    "csstype": "^3.2.3"
+  }
+}
