@@ -4,3 +4,6 @@ render.js
 
 # personal area
 .vscode/*
+
+# node modules
+node_modules/*
