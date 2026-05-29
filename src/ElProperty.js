@@ -348,29 +348,13 @@ export class ElXmlNS extends ElProperty {
 
 
 /**
- * @extends {ElProperty<ElTagValue, ElTagGenerator>}
+ * @extends {ElProperty<ElTagValue | HTMLElement, ElTagGenerator>}
  */
 export class ElTag extends ElProperty {
 
     /**
-     * @param {ElTagValue} [value] 
+     * @param {ElTagValue | HTMLElement} [value] 
      * @param {ElTagGenerator} [generator] 
-     */
-    constructor(value, generator) {
-        super(value, generator);
-    }
-
-}
-
-
-/**
- * @extends {ElProperty<ElLiveElementValue, ElLiveElementGenerator>}
- */
-export class ElLiveElement extends ElProperty {
-
-    /**
-     * @param {ElLiveElementValue} [value] 
-     * @param {ElLiveElementGenerator} [generator] 
      */
     constructor(value, generator) {
         super(value, generator);

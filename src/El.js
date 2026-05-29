@@ -1,23 +1,12 @@
+import { ElProcessor } from "./ElProcessor";
 
 
 export function el(tag, attributes) {
 
-    let processor = undefined;
-    // => new ElProcessor(tag);
-    // => 내부에서 데이터 처리
+    // 내부에서 데이터 처리
+    let processor = new ElProcessor(tag, attributes);
 
-    const {
-        xmlns,
-        style,
-        className,
-        on,
-        ref,
-        states,
-        ..._attributes
-    } = attributes;
-
-    // processor.setXmlns().setClassName().setStyle().setEvent().setRef().setState()
-    // 등
+    
 
 
     function appendChildren() {
@@ -26,21 +15,23 @@ export function el(tag, attributes) {
 
     // --- 
 
-    appendChildren.getElement = () => processor;
-    appendChildren.getOrigin = () => 0; // processor.connected_element
+    appendChildren.getElice = () => processor;
+    appendChildren.getElement = () => processor.connected_element;
 
     // or
 
-    Object.defineProperty(appendChildren, 'element', {
+    Object.defineProperty(appendChildren, 'elice', {
         get() {
             return processor;
-        }
+        },
+        configurable: true
     });
 
-    Object.defineProperty(appendChildren, 'origin', {
+    Object.defineProperty(appendChildren, 'element', {
         get() {
-            // return processor.connected_element;
-        }
+            return processor.connected_element;
+        },
+        configurable: true
     });
 
     // ---
