@@ -1,12 +1,13 @@
-import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag } from "./ElProperty";
+import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty";
 
 
 export class ElProcessor {
 
-    static next_index = 0;
-    
-    /** @type {number} */
+    static #_next_index = 0;
+
     index = -1;
+
+
 
     /** @type {ElTag} */
     tag;
@@ -15,13 +16,24 @@ export class ElProcessor {
     /** @type {ElClass} */
     className;
 
+
+
+    children = [];
+
+
+
     tag_is_HTMLElement = false;
-    
+
     /** @type {HTMLElement | undefined} */
     connected_element = undefined;
 
 
-    constructor(tag, attributes) {
+
+    /**
+     * @param {string | undefined | HTMLElement} tag 
+     * @param {Record<string, any>} attributes
+     */
+    constructor(tag, attributes = {}) {
 
         let {
             xmlns,
@@ -36,17 +48,55 @@ export class ElProcessor {
 
 
 
-        this.tag = ElProcessor.__bindInitValue(tag, ElTag);
+        this.tag = ElProcessor.#__bindInitValue(tag, ElTag);
 
-        // ---
+        this.xmlns = ElProcessor.#__bindInitValue(xmlns, ElXmlNS);
+        this.#__setXmlNSAboutTag();
 
+        this.style = ElProcessor.#__bindInitValue(style, ElStyle);
+        this.className = ElProcessor.#__bindInitValue(className, ElClass);
+
+        this.attributes = _attributes.map(att => {
+            ElProcessor.#__bindInitValue(att, ElAttribute);
+        });
+
+
+        /* 
+
+            on;
+            ref;
+            state;
+
+        */
+
+
+        this.index = ElProcessor.#_next_index++;
+    }
+
+
+
+
+
+    /**
+     * If tag is not undefined, return true.
+     * @returns {boolean}
+     */
+    isHidden() {
+        return !!this.tag;
+    }
+
+
+
+
+
+    #__setXmlNSAboutTag() {
         let tmp_xmlns = undefined;
 
         const tag_v = this.tag.getValue();
         switch (typeof tag_v) {
             case "string": {
                 this.tag_is_HTMLElement = false;
-                tmp_xmlns = ElProcessor.__decideXmlNSFromTag(tag_v);
+                tmp_xmlns = ElProcessor.#__decideXmlNSAboutTag(tag_v);
                 break;
             }
 
@@ -69,36 +119,37 @@ export class ElProcessor {
                 } catch (error) {
                     throw new Error("Error! Need HTMLElement");
                 }
-                break;
+                return;
             }
 
-            default: break;
+            default: 
+                return this.tag_is_HTMLElement = false;
         }
 
-        // ---
-
-
-        /* 
-
-            xmlns;
-            on;
-            ref;
-            state;
-
-        */
-
-
-        this.style = ElProcessor.__bindInitValue(style, ElStyle);
-        this.className = ElProcessor.__bindInitValue(className, ElClass);
-
-        this.attributes = _attributes.map(att => {
-            ElProcessor.__bindInitValue(att, ElAttribute);
-        });
-
-        this.index = ElProcessor.next_index++;
+        if (!this.xmlns.getValue())
+            this.xmlns.setValue(tmp_xmlns);
     }
 
 
+
+
+
+    /**
+     * @param {string} tag 
+     * @returns {ElXmlNSValue | undefined}
+     */
+    static #__decideXmlNSAboutTag(tag) {
+        /** @type {ElXmlNSValue | undefined} */
+        let tmp_xmlns = undefined;
+
+        switch (tag) {
+            case "svg":
+                tmp_xmlns = "SVG";
+                break;
+        }
+
+        return tmp_xmlns;
+    }
 
     /**
      * @template {ElProperty} E
@@ -106,7 +157,7 @@ export class ElProcessor {
      * @param {new (val: any, fn?: function(): any) => E} ElProp 
      * @returns {E}
      */
-    static __bindInitValue(value, ElProp) {
+    static #__bindInitValue(value, ElProp) {
         let v, f;
         if (typeof value === "function") {
             v = value();
@@ -119,21 +170,12 @@ export class ElProcessor {
         return new ElProp(v, f);
     }
 
-    /**
-     * @param {string} tag 
-     * @returns {ElXmlNSValue | undefined}
-     */
-    static __decideXmlNSFromTag(tag) {
-        /** @type {ElXmlNSValue | undefined} */
-        let tmp_xmlns = undefined;
 
-        switch (tag) {
-            case "svg":
-                tmp_xmlns = "SVG";
-                break;
-        }
 
-        return tmp_xmlns;
+
+
+    static getNextIndex() {
+        return this.#_next_index;
     }
 
 }
