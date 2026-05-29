@@ -21,7 +21,7 @@ export class ElMark {
     /**
      * @param {ElMarkType<I>} new_mark 
      */
-    setMark(new_mark) {
+    setMark(new_mark = true) {
         this.#mark = new_mark;
     }
 
