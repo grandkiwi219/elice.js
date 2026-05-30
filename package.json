@@ -7,13 +7,13 @@
     "javascript",
     "ui"
   ],
-  "homepage": "https://github.com/grandkiwi219/EliceJs#readme",
+  "homepage": "https://github.com/grandkiwi219/elice.js#readme",
   "bugs": {
-    "url": "https://github.com/grandkiwi219/EliceJs/issues"
+    "url": "https://github.com/grandkiwi219/elice.js/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/grandkiwi219/EliceJs.git"
+    "url": "git+https://github.com/grandkiwi219/elice.js.git"
   },
   "license": "MIT",
   "author": "grand kiwi",
