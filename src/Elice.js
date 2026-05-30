@@ -1,8 +1,9 @@
 import { ElMark } from "./ElMark";
 import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty";
+import { ElReactor } from "./ElReactor";
 
 
-export class ElProcessor {
+export class Elice {
 
     static #_next_index = 0;
 
@@ -14,22 +15,30 @@ export class ElProcessor {
 
 
 
-    is_mounted = new ElMark();
+    isMounted = new ElMark(false);
+    isUnmounted = new ElMark(false);
+
+    __mountReactor = new ElReactor(() => {
+        
+    });
+    __unmountReactor = new ElReactor(() => {
+
+    });
 
 
 
-    /** @type {ElProcessor | undefined} */
+    /** @type {Elice | undefined} */
     parent = undefined;
-    /** @type {ElProcessor | undefined} */
-    nextSibling = undefined;
-    /** @type {ElProcessor | undefined} */
+    /** @type {Elice | undefined} */
     prevSibling = undefined;
+    /** @type {Elice | undefined} */
+    nextSibling = undefined;
 
 
 
     /** @type {ElTag} */
     tag;
-    tag_is_HTMLElement = false;
+    __tag_is_HTMLElement = false;
     /** @type {ElStyle} */
     style;
     /** @type {ElClass} */
@@ -40,8 +49,10 @@ export class ElProcessor {
 
 
 
-    /** @type {(ElProcessor | undefined)[]} */
+    /** @type {(EliceChild | EliceChild[])[]} */
     children = [];
+    /** @type {{ index: number, generator: ElGeneratorItem<Elice> }[]} */
+    __dynamicChildren = [];
 
 
 
@@ -51,7 +62,7 @@ export class ElProcessor {
 
 
     /**
-     * @param {string | undefined | HTMLElement} tag 
+     * @param {string | undefined | HTMLElement | (() => string | undefined | HTMLElement)} tag 
      * @param {Record<string, any>} attributes
      */
     constructor(tag, attributes = {}) {
@@ -77,9 +88,8 @@ export class ElProcessor {
         this.style = ElProperty.__bindInitValue(style, ElStyle);
         this.className = ElProperty.__bindInitValue(className, ElClass);
 
-        this.attributes = _attributes.map(att => {
-            ElProperty.__bindInitValue(att, ElAttribute);
-        });
+        this.attributes = _attributes
+            .map(att => ElProperty.__bindInitValue(att, ElAttribute));
 
 
         /* 
@@ -91,12 +101,16 @@ export class ElProcessor {
         */
 
 
-        this.index = ElProcessor.#_next_index++;
+        this.index = Elice.#_next_index++;
     }
 
 
 
 
+
+    appendChildren(...children) {
+        
+    }
 
     /**
      * If tag is not undefined, return true.
@@ -107,7 +121,30 @@ export class ElProcessor {
     }
 
     cleanup() {
+        this.connected_element/* .remove() */;
+        this.connected_element = undefined;
 
+        this.children.forEach(function recursiveChildren(child) {
+            if (child) {
+                if (Array.isArray(child))
+                    child.forEach(recursiveChildren);
+                else
+                    child.cleanup();
+            }
+        });
+        this.children = [];
+        this.__dynamicChildren = [];
+
+        this.parent
+            = this.prevSibling
+            = this.nextSibling
+            = undefined;
+
+        this.child_index
+            = this.index
+            = -1;
+
+        this.isUnmounted.setMark(true);
     }
 
 
@@ -120,13 +157,13 @@ export class ElProcessor {
         const tag_v = this.tag.getValue();
         switch (typeof tag_v) {
             case "string": {
-                this.tag_is_HTMLElement = false;
+                this.__tag_is_HTMLElement = false;
                 tmp_xmlns = ElTag.__decideXmlNS(tag_v);
                 break;
             }
 
             case "undefined": {
-                this.tag_is_HTMLElement = false;
+                this.__tag_is_HTMLElement = false;
                 break;
             }
 
@@ -134,7 +171,7 @@ export class ElProcessor {
                 try {
 
                     if (tag_v instanceof HTMLElement) {
-                        this.tag_is_HTMLElement = true;
+                        this.__tag_is_HTMLElement = true;
                         this.connected_element = tag_v;
                     }
                     else {
@@ -148,10 +185,10 @@ export class ElProcessor {
             }
 
             default: 
-                return this.tag_is_HTMLElement = false;
+                return this.__tag_is_HTMLElement = false;
         }
 
-        if (!this.xmlns.getValue())
+        if (tmp_xmlns && !this.xmlns.getValue())
             this.xmlns.setValue(tmp_xmlns);
     }
 

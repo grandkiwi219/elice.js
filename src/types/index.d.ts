@@ -1,6 +1,12 @@
 import * as CSS from "csstype";
+import { Elice } from "../Elice";
 
 declare global {
+
+    // Elice
+
+    type EliceChild = Elice | undefined;
+
 
     // HTML attribute
     

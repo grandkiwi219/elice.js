@@ -1,10 +1,10 @@
-import { ElProcessor } from "./ElProcessor";
+import { Elice } from "./Elice";
 
 
 export function el(tag, attributes) {
 
     // 내부에서 데이터 처리
-    let processor = new ElProcessor(tag, attributes);
+    let processor = new Elice(tag, attributes);
 
     
 

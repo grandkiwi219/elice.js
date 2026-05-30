@@ -1,13 +1,3 @@
-/* 
-# comment
-
-이 프로퍼티들은 함수 el 에서 실질적으로 사용되어야 할 예시) HTMLElement을 보조하기 위한 수단으로만 사용됩니다.
-즉, HTMLElement 객체에 저장하지 않고 외부에서 운용되는 또 하나의 데이터 저장소 개념으로써 존재합니다.
-
-참고용으로는 https://github.com/grandkiwi219/Novelpia-UIplus/blob/v4.1/src/assets/render.js 가 있습니다.
-*/
-
-
 import { ElGenerator } from "./ElGenerator.js";
 
 /**
