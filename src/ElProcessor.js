@@ -1,3 +1,4 @@
+import { ElMark } from "./ElMark";
 import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty";
 
 
@@ -9,20 +10,40 @@ export class ElProcessor {
 
 
 
+    child_index = -1;
+
+
+
+    is_mounted = new ElMark();
+
+
+
+    /** @type {ElProcessor | undefined} */
+    parent = undefined;
+    /** @type {ElProcessor | undefined} */
+    nextSibling = undefined;
+    /** @type {ElProcessor | undefined} */
+    prevSibling = undefined;
+
+
+
     /** @type {ElTag} */
     tag;
+    tag_is_HTMLElement = false;
     /** @type {ElStyle} */
     style;
     /** @type {ElClass} */
     className;
 
+    /** @type {ElAttribute[]} */
+    attributes;
 
 
+
+    /** @type {(ElProcessor | undefined)[]} */
     children = [];
 
 
-
-    tag_is_HTMLElement = false;
 
     /** @type {HTMLElement | undefined} */
     connected_element = undefined;
@@ -48,16 +69,16 @@ export class ElProcessor {
 
 
 
-        this.tag = ElProcessor.#__bindInitValue(tag, ElTag);
+        this.tag = ElProperty.__bindInitValue(tag, ElTag);
 
-        this.xmlns = ElProcessor.#__bindInitValue(xmlns, ElXmlNS);
+        this.xmlns = ElProperty.__bindInitValue(xmlns, ElXmlNS);
         this.#__setXmlNSAboutTag();
 
-        this.style = ElProcessor.#__bindInitValue(style, ElStyle);
-        this.className = ElProcessor.#__bindInitValue(className, ElClass);
+        this.style = ElProperty.__bindInitValue(style, ElStyle);
+        this.className = ElProperty.__bindInitValue(className, ElClass);
 
         this.attributes = _attributes.map(att => {
-            ElProcessor.#__bindInitValue(att, ElAttribute);
+            ElProperty.__bindInitValue(att, ElAttribute);
         });
 
 
@@ -82,7 +103,11 @@ export class ElProcessor {
      * @returns {boolean}
      */
     isHidden() {
-        return !!this.tag;
+        return !!this.tag.getValue();
+    }
+
+    cleanup() {
+
     }
 
 
@@ -96,7 +121,7 @@ export class ElProcessor {
         switch (typeof tag_v) {
             case "string": {
                 this.tag_is_HTMLElement = false;
-                tmp_xmlns = ElProcessor.#__decideXmlNSAboutTag(tag_v);
+                tmp_xmlns = ElTag.__decideXmlNS(tag_v);
                 break;
             }
 
@@ -128,46 +153,6 @@ export class ElProcessor {
 
         if (!this.xmlns.getValue())
             this.xmlns.setValue(tmp_xmlns);
-    }
-
-
-
-
-
-    /**
-     * @param {string} tag 
-     * @returns {ElXmlNSValue | undefined}
-     */
-    static #__decideXmlNSAboutTag(tag) {
-        /** @type {ElXmlNSValue | undefined} */
-        let tmp_xmlns = undefined;
-
-        switch (tag) {
-            case "svg":
-                tmp_xmlns = "SVG";
-                break;
-        }
-
-        return tmp_xmlns;
-    }
-
-    /**
-     * @template {ElProperty} E
-     * @param {*} value 
-     * @param {new (val: any, fn?: function(): any) => E} ElProp 
-     * @returns {E}
-     */
-    static #__bindInitValue(value, ElProp) {
-        let v, f;
-        if (typeof value === "function") {
-            v = value();
-            f = value;
-        }
-        else {
-            v = value;
-            f = undefined;
-        }
-        return new ElProp(v, f);
     }
 
 

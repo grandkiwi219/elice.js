@@ -69,6 +69,27 @@ export class ElProperty extends ElGenerator {
         this.setGenerator();
     }
 
+
+
+    /**
+     * @template {ElProperty} E
+     * @param {*} value 
+     * @param {new (val: any, fn?: function(): any) => E} ElProp 
+     * @returns {E}
+     */
+    static __bindInitValue(value, ElProp) {
+        let val, fn;
+        if (typeof value === "function") {
+            val = value();
+            fn = value;
+        }
+        else {
+            val = value;
+            fn = undefined;
+        }
+        return new ElProp(val, fn);
+    }
+
 }
 
 
@@ -358,6 +379,24 @@ export class ElTag extends ElProperty {
      */
     constructor(value, generator) {
         super(value, generator);
+    }
+
+
+    /**
+     * @param {string} tag 
+     * @returns {ElXmlNSValue | undefined}
+     */
+    static __decideXmlNS(tag) {
+        /** @type {ElXmlNSValue | undefined} */
+        let tmp_xmlns = undefined;
+
+        switch (tag) {
+            case "svg":
+                tmp_xmlns = "SVG";
+                break;
+        }
+
+        return tmp_xmlns;
     }
 
 }
