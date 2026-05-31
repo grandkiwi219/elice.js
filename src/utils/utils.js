@@ -1,41 +1,10 @@
 /**
- * @param {string} style_attribute 
- * @returns {ElCSSStyleProperties | undefined}
- */
-export function convertToCSSStyleProperties(style_attribute) {
-
-    /**
-     * @type {ElCSSStyleProperties}
-     */
-    const style = {};
-
-    const style_str_arr = style_attribute.split(";");
-
-    let err_stack = 0;
-
-    style_str_arr.forEach(style_str => {
-        const key_value = style_str.split(":");
-
-        try {
-            style[key_value[0].trim()] = key_value[1].trim();
-        } catch (error) {
-            err_stack++;
-        }
-    });
-
-    if (err_stack)
-        console.warn(`CSS formatting is required. ({${err_stack}})`);
-
-    return style;
-}
-
-/**
- * @param {string} urlString 
+ * @param {string} url_str 
  * @returns {boolean}
  */
-export function checkValidURL(urlString) {
+export function checkValidURL(url_str) {
     try {
-        new URL(urlString);
+        new URL(url_str);
         return true;
     } catch (error) {
         return false;

@@ -99,7 +99,7 @@ export class ElAttribute extends ElProperty {
 }
 
 
-import { convertToCSSStyleProperties } from "./utils/utils.js";
+import { convertToCSSStyleProperties } from "./utils/index.js";
 
 /**
  * @extends {ElProperty<ElCSSStyleProperties, ElStyleGenerator>}
@@ -270,7 +270,7 @@ export class ElClass extends ElProperty {
 }
 
 
-import { checkValidURL } from "./utils/utils.js";
+import { checkValidURL } from "./utils/index.js";
 
 /**
  * @extends {ElProperty<ElXmlNSValue, ElXmlNSGenerator>}

@@ -1,6 +1,7 @@
 import { ElMark } from "./ElMark";
 import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty";
 import { ElReactor } from "./ElReactor";
+import { isServer } from "./utils";
 
 
 export class Elice {
@@ -83,7 +84,7 @@ export class Elice {
         this.tag = ElProperty.__bindInitValue(tag, ElTag);
 
         this.xmlns = ElProperty.__bindInitValue(xmlns, ElXmlNS);
-        this.#__setXmlNSAboutTag();
+        Elice.#__setXmlNSAboutTag(this);
 
         this.style = ElProperty.__bindInitValue(style, ElStyle);
         this.className = ElProperty.__bindInitValue(className, ElClass);
@@ -109,7 +110,15 @@ export class Elice {
 
 
     appendChildren(...children) {
-        
+
+    }
+
+
+
+
+
+    toHtml() {
+        return Elice.#__toHtml(this.tag, this.children);
     }
 
     /**
@@ -121,18 +130,11 @@ export class Elice {
     }
 
     cleanup() {
-        this.connected_element/* .remove() */;
+        /* this.connected_element.remove() */;
         this.connected_element = undefined;
 
-        this.children.forEach(function recursiveChildren(child) {
-            if (child) {
-                if (Array.isArray(child))
-                    child.forEach(recursiveChildren);
-                else
-                    child.cleanup();
-            }
-        });
-        this.children = [];
+        Elice.#__cleanupChildren(this.children);
+        this.children.length = 0;
         this.__dynamicChildren = [];
 
         this.parent
@@ -151,46 +153,99 @@ export class Elice {
 
 
 
-    #__setXmlNSAboutTag() {
+    /**
+     * @param {Elice} elice
+     */
+    static #__setXmlNSAboutTag(elice) {
         let tmp_xmlns = undefined;
 
-        const tag_v = this.tag.getValue();
+        const tag_v = elice.tag.getValue();
         switch (typeof tag_v) {
             case "string": {
-                this.__tag_is_HTMLElement = false;
+                elice.__tag_is_HTMLElement = false;
                 tmp_xmlns = ElTag.__decideXmlNS(tag_v);
                 break;
             }
 
             case "undefined": {
-                this.__tag_is_HTMLElement = false;
+                elice.__tag_is_HTMLElement = false;
                 break;
             }
 
             case "object": {
-                try {
-
-                    if (tag_v instanceof HTMLElement) {
-                        this.__tag_is_HTMLElement = true;
-                        this.connected_element = tag_v;
-                    }
-                    else {
-                        throw new Error("Need HTMLElement");
-                    }
-
-                } catch (error) {
+                if (isServer)
                     throw new Error("Error! Need HTMLElement");
+
+                if (tag_v instanceof HTMLElement) {
+                    elice.__tag_is_HTMLElement = true;
+                    elice.connected_element = tag_v;
                 }
+                else {
+                    throw new Error("Need HTMLElement");
+                }
+
                 return;
             }
 
             default: 
-                return this.__tag_is_HTMLElement = false;
+                elice.__tag_is_HTMLElement = false;
+                return;
         }
 
-        if (tmp_xmlns && !this.xmlns.getValue())
-            this.xmlns.setValue(tmp_xmlns);
+        if (tmp_xmlns && !elice.xmlns.getValue())
+            elice.xmlns.setValue(tmp_xmlns);
     }
+
+
+
+
+
+    /**
+     * @param {(EliceChild | EliceChild[])[]} children 
+     */
+    static #__cleanupChildren(children) {
+
+        while (children.length > 0) {
+            const child = children.pop();
+
+            if (!child) continue;
+
+            if (Array.isArray(child)) {
+                children.push(...child);
+                continue;
+            }
+
+            child.cleanup();
+        }
+    }
+
+    /**
+     * @param {ElTag} tag
+     * @param {(EliceChild | EliceChild[])[]} children
+     */
+    static #__toHtml = isServer
+        ? function(tag, children) {
+            if (tag) {
+                let children_str = '';
+                children // 순회 하면서 children_str 에 추가
+
+                return '<' + tag + '>'
+                    + children_str
+                + '</' + tag + '>';
+            }
+
+            return '';
+        }
+        : function(tag, children) {
+            if (typeof tag === "string") {
+                return 'tag'; // - - -
+            }
+            else if (tag instanceof HTMLElement) {
+                return 'tag'; // - - -
+            }
+
+            return '';
+        };
 
 
 
