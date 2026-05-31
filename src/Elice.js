@@ -205,6 +205,8 @@ export class Elice {
      */
     static #__cleanupChildren(children) {
 
+        // - - -
+
         while (children.length > 0) {
             const child = children.pop();
 
