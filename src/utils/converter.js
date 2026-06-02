@@ -33,7 +33,7 @@ const matchHtmlRegExp = /["'&<>]/;
 
 /**
  * Escape special characters in the given string of text.
- * @param {string} string string The string to escape for inserting into HTML
+ * @param {any} string The string to escape for inserting into HTML
  * @returns {string}
  * 
  * escape-html
@@ -44,9 +44,7 @@ const matchHtmlRegExp = /["'&<>]/;
  * @see https://github.com/component/escape-html
  */
 export function convertToEscape(string) {
-    const str = string === undefined || string === null
-        ? ''
-        : '' + string;
+    const str = '' + string;
     const match = matchHtmlRegExp.exec(str);
 
     if (!match) return str;
