@@ -5,7 +5,7 @@ declare global {
 
     // Elice
 
-    type EliceChild = Elice | undefined;
+    type EliceChild = Elice | undefined | EliceChild[];
 
 
     // HTML attribute

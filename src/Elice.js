@@ -50,7 +50,7 @@ export class Elice {
 
 
 
-    /** @type {(EliceChild | EliceChild[])[]} */
+    /** @type {EliceChild[]} */
     children = [];
     /** @type {{ index: number, generator: ElGeneratorItem<Elice> }[]} */
     __dynamicChildren = [];
@@ -201,7 +201,7 @@ export class Elice {
 
 
     /**
-     * @param {(EliceChild | EliceChild[])[]} children 
+     * @param {EliceChild[]} children 
      */
     static #__cleanupChildren(children) {
 
@@ -223,7 +223,7 @@ export class Elice {
 
     /**
      * @param {ElTag} tag
-     * @param {(EliceChild | EliceChild[])[]} children
+     * @param {EliceChild[]} children
      */
     static #__toHtml = isServer
         ? function(tag, children) {
