@@ -1,7 +1,6 @@
-import { ElMark } from "./ElMark";
 import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty";
 import { ElReactor } from "./ElReactor";
-import { isServer } from "./utils";
+import { isClient, isServer } from "./utils";
 
 
 export class Elice {
@@ -11,13 +10,19 @@ export class Elice {
     index = -1;
 
 
-
+    /**
+     * child index by parent
+     */
     child_index = -1;
+    /**
+     * child index by parent
+     */
+    dynamic_child_index = -1;
 
 
 
-    isMounted = new ElMark(false);
-    isUnmounted = new ElMark(false);
+    isMounted = false;
+    isUnmounted = false;
 
     __mountReactor = new ElReactor(() => {
         
@@ -40,19 +45,21 @@ export class Elice {
     /** @type {ElTag} */
     tag;
     __tag_is_HTMLElement = false;
+    /** @type {ElXmlNS} */
+    xmlns;
     /** @type {ElStyle} */
     style;
     /** @type {ElClass} */
     className;
 
-    /** @type {ElAttribute[]} */
-    attributes;
+    /** @type {{ key: string, value: ElAttribute }[]} */
+    attributes = [];
 
 
 
     /** @type {EliceChild[]} */
     children = [];
-    /** @type {{ index: number, generator: ElGeneratorItem<Elice> }[]} */
+    /** @type {{ index: number, generator: () => boolean }[]} */
     __dynamicChildren = [];
 
 
@@ -75,6 +82,7 @@ export class Elice {
             on,
             ref,
             states,
+            data,
             ..._attributes
         } = attributes;
 
@@ -89,8 +97,12 @@ export class Elice {
         this.style = ElProperty.__bindInitValue(style, ElStyle);
         this.className = ElProperty.__bindInitValue(className, ElClass);
 
-        this.attributes = _attributes
-            .map(att => ElProperty.__bindInitValue(att, ElAttribute));
+        for (const att in _attributes) {
+            this.attributes.push({ 
+                key: att,
+                value: ElProperty.__bindInitValue(att, ElAttribute)
+            });
+        }
 
 
         /* 
@@ -109,17 +121,64 @@ export class Elice {
 
 
 
+    /**
+     * @param  {{ elice: Elice }[]} children 
+     */
     appendChildren(...children) {
+        const fragment = isServer 
+            ? { appendChild: () => void 0 }
+            : document.createDocumentFragment();
 
+        children.forEach(Elice.setupChild(this, fragment));
+
+        if (isClient)
+            /* @ts-ignore */
+            this.connected_element.appendChild(fragment);
+    }
+    /**
+     * @param {Elice} elice 
+     * @param {{ appendChild: () => void } | DocumentFragment} fragment
+     * @returns {(child: { elice: Elice }) => void} 
+     */
+    static setupChild(elice, fragment) {
+        /**
+         * @param {{ elice: Elice }} child
+         */
+        return function setup(child) {
+            if (child?.elice instanceof Elice) {
+                if (child.elice.tag.isDynamic()) {
+
+                    elice.__dynamicChildren.push({
+                        index: (child.elice.dynamic_child_index = elice.__dynamicChildren.length),
+                        generator: child.elice.tag.updateValue
+                    });
+                }
+                else {
+                    if (child.elice.isHidden())
+                        return;
+                }
+
+                
+            }
+            else if (Array.isArray(child)) {
+                child.forEach(setup);
+            }
+            else if (child === undefined || child === null || Number.isNaN(child)) {
+                return;
+            }
+            else if (isClient && child instanceof Node) {
+                // 각 노드별 처리
+            }
+            else {
+                const content = '' + child;
+                // EliceText [ txt(child); ]
+            }
+        }
     }
 
 
 
 
-
-    toHtml() {
-        return Elice.#__toHtml(this.tag, this.children);
-    }
 
     /**
      * If tag is not undefined, return true.
@@ -129,24 +188,125 @@ export class Elice {
         return !!this.tag.getValue();
     }
 
+
+
+
+
+    toHtml() {
+        return Elice.#__toHtml(this);
+    }
+    /**
+     * @type {(elice: Elice) => string}
+     */
+    static #__toHtml = isServer
+        ? function(elice) {
+            if (elice.tag) {
+                let children_str = Elice.#__toHTMLChild(elice.children);
+                const tag = elice.tag.getValue(),
+                    xmlns = elice.xmlns.getURI();
+                    // className = elice.className.getValue(),
+                    // style = elice.style.getValue();
+                let attributes = '';
+
+                for (let i = 0; i < elice.attributes.length; i++) {
+                    const val = elice.attributes[i].value.getValue();
+
+                    if (val !== undefined && val !== null && !Number.isNaN(val))
+                        attributes += ' ' + elice.attributes[i].key + '="' + val + '"';
+                }
+
+                let content = tag;
+
+                if (xmlns) content += ' xmlns="' + xmlns + '"';
+                // if (className) content += ' class="' + className + '"';
+                // if (style) content += ' style="' + style + '"';
+
+                return '<' + content + '>'
+                    + children_str
+                + '</' + tag + '>';
+            }
+
+            return '';
+        }
+        : function(elice) {
+            const tag = elice.tag.getValue();
+
+            if (typeof tag === "string") {
+                let children_str = Elice.#__toHTMLChild(elice.children);
+
+                return '<' + tag + '>'
+                    + children_str
+                + '</' + tag + '>';
+            }
+            else if (tag instanceof HTMLElement) {
+                return 'tag'; // - - -
+            }
+
+            return '';
+        };
+    /**
+     * @param {EliceChild} child 
+     */
+    static #__toHTMLChild(child) {
+        if (!child) return '';
+
+        if (Array.isArray(child)) {
+            let result = '';
+            for (let i = 0; child.length; i++) {
+                result += Elice.#__toHTMLChild(child);
+            }
+            return result;
+        }
+
+        return child.toHtml();
+    }
+
+
+
+
+
     cleanup() {
-        /* this.connected_element.remove() */;
-        this.connected_element = undefined;
+        Elice.#__cleanup(this);
+    }
+    /**
+     * @param {Elice} elice 
+     */
+    static #__cleanup(elice) {
+        /* elice.connected_element.remove() */;
+        elice.connected_element = undefined;
 
-        Elice.#__cleanupChildren(this.children);
-        this.children.length = 0;
-        this.__dynamicChildren = [];
+        Elice.#__cleanupChildren(elice.children);
+        elice.children.length = 0;
+        elice.__dynamicChildren = [];
 
-        this.parent
-            = this.prevSibling
-            = this.nextSibling
+        elice.parent
+            = elice.prevSibling
+            = elice.nextSibling
             = undefined;
 
-        this.child_index
-            = this.index
+        elice.child_index
+            = elice.index
             = -1;
 
-        this.isUnmounted.setMark(true);
+        elice.isUnmounted = true;
+    }
+    /**
+     * @param {EliceChild[]} children 
+     */
+    static #__cleanupChildren(children) {
+
+        while (children.length > 0) {
+            const child = children.pop();
+
+            if (!child) continue;
+
+            if (Array.isArray(child)) {
+                Elice.#__cleanupChildren(child);
+                continue;
+            }
+
+            child.cleanup();
+        }
     }
 
 
@@ -195,59 +355,6 @@ export class Elice {
         if (tmp_xmlns && !elice.xmlns.getValue())
             elice.xmlns.setValue(tmp_xmlns);
     }
-
-
-
-
-
-    /**
-     * @param {EliceChild[]} children 
-     */
-    static #__cleanupChildren(children) {
-
-        // - - -
-
-        while (children.length > 0) {
-            const child = children.pop();
-
-            if (!child) continue;
-
-            if (Array.isArray(child)) {
-                children.push(...child);
-                continue;
-            }
-
-            child.cleanup();
-        }
-    }
-
-    /**
-     * @param {ElTag} tag
-     * @param {EliceChild[]} children
-     */
-    static #__toHtml = isServer
-        ? function(tag, children) {
-            if (tag) {
-                let children_str = '';
-                children // 순회 하면서 children_str 에 추가
-
-                return '<' + tag + '>'
-                    + children_str
-                + '</' + tag + '>';
-            }
-
-            return '';
-        }
-        : function(tag, children) {
-            if (typeof tag === "string") {
-                return 'tag'; // - - -
-            }
-            else if (tag instanceof HTMLElement) {
-                return 'tag'; // - - -
-            }
-
-            return '';
-        };
 
 
 

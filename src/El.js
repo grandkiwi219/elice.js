@@ -15,11 +15,6 @@ export function el(tag, attributes) {
 
     // --- 
 
-    appendChildren.getElice = () => processor;
-    appendChildren.getElement = () => processor.connected_element;
-
-    // or
-
     Object.defineProperty(appendChildren, 'elice', {
         get() {
             return processor;
