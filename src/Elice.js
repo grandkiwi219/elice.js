@@ -3,6 +3,8 @@ import { ElReactor } from "./ElReactor";
 import { isClient, isServer } from "./utils";
 
 
+// TODO: undefined attribute -> remove, null attribute -> remain, non-value att
+
 export class Elice {
 
     static #_next_index = 0;
