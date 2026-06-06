@@ -7,6 +7,7 @@ import { isClient, isServer } from "./utils";
 
 export class Elice {
 
+    // TODO: 비동기 우선순위 파악용 만들 것 -> 숫자가 가장 큰 index 가 존재할 경우 작은 index 는 무시
     static #_next_index = 0;
 
     index = -1;
