@@ -135,6 +135,16 @@ export class Elice {
      * @returns {(child: { elice: Elice }) => void} 
      */
     static #__setupChild(elice) {
+
+        // CMT: 이 함수는 connected_element 에는 영향을 주지 않아야 함
+        //      이 함수는 그저 children 과 dynamic_children 에 분류해서 저장할 뿐이여야 함
+        //      직접적인 connected_element 와의 상호작용은 render 함수를 따로 만들어서 
+        //      전체적으로 다시 한 번 더 루프를 돌 때 할 것
+        //      => 그럼 왜 이렇게 루프를 한 번 더 도는가?
+        //         서버 측에서는 connected_element 자체가 필요가 없음은 물론
+        //         hydrate 시에는 이미 생성된 상태면 곤란할 수 있음
+        //         손실은 루프를 한 번 더 돈다라는 것일 뿐
+
         /**
          * @param {{ elice: Elice }} child
          */
@@ -149,7 +159,10 @@ export class Elice {
                         generator: child.elice.tag.updateValue
                     });
 
-                    // Elice vs { ??: Elice }
+                    // Elice vs { ??: Elice } 
+                    // => 일반적인 노드나 텍스트, 주석 등을 처리하기 위해선 
+                    //    주어진 파라미터로 받은 element를 사용할 것이 아님
+                    //    그리고 Elice 는 자체적으로 isUsed 를 대체하는 isHidden() 이 존재하기에 더더욱 필요 없음
                     elice.children.push(child.elice);
                 }
                 else {
