@@ -10,3 +10,12 @@ export function checkValidURL(url_str) {
         return false;
     }
 }
+
+/**
+ * @param {any} value 
+ */
+export function isEmptyValue(value) {
+    return value === undefined 
+        || value === null
+        || Number.isNaN(value);
+}

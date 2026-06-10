@@ -106,7 +106,7 @@ import { convertToCSSStyleProperties } from "./utils/index.js";
  */
 export class ElStyle extends ElProperty {
 
-    /** @type {ElInitStyleValue} */
+    /** @type {ElInitStyleValue | CSSStyleProperties} */
     #init_style = undefined;
 
     /**
@@ -120,7 +120,7 @@ export class ElStyle extends ElProperty {
     }
 
     /**
-     * @param {ElInitStyleValue} [style]
+     * @param {ElInitStyleValue | CSSStyleProperties} [style]
      */
     initStyle(style = undefined) {
         this.#init_style = style;

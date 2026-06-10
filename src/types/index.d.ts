@@ -1,11 +1,12 @@
 import * as CSS from "csstype";
-import { Elice } from "../Elice";
+import { Elice, EliceComment, EliceText } from "../Elice";
 
 declare global {
 
     // Elice
 
-    type EliceChild = Elice | undefined | EliceChild[];
+    type EliceChild = Elice | EliceText | EliceComment;
+    type EliceChildren = EliceChild | undefined | EliceChildren[];
 
 
     // HTML attribute
@@ -15,7 +16,7 @@ declare global {
      */
     type ElXmlNamespaceURI = string & {};
 
-    interface ElCSSStyleProperties extends CSS.Properties<string | number> {}
+    interface ElCSSStyleProperties extends CSS.Properties<string> {}
 
 
     // El Generator
