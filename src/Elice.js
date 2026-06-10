@@ -8,9 +8,9 @@ import { isClient, isServer } from "./utils";
 export class Elice {
 
     // TODO: 비동기 우선순위 파악용 만들 것 -> 숫자가 가장 큰 index 가 존재할 경우 작은 index 는 무시
-    static #_next_index = 0;
+    // static #_next_index = 0;
 
-    index = -1;
+    // index = -1;
 
 
     /**
@@ -117,7 +117,7 @@ export class Elice {
         */
 
 
-        this.index = Elice.#_next_index++;
+        // this.index = Elice.#_next_index++;
     }
 
 
@@ -128,50 +128,52 @@ export class Elice {
      * @param  {{ elice: Elice }[]} children 
      */
     appendChildren(...children) {
-        const fragment = isServer 
-            ? { appendChild: () => void 0 }
-            : document.createDocumentFragment();
-
-        children.forEach(Elice.setupChild(this, fragment));
-
-        if (isClient)
-            /* @ts-ignore */
-            this.connected_element.appendChild(fragment);
+        children.forEach(Elice.#__setupChild(this));
     }
     /**
      * @param {Elice} elice 
-     * @param {{ appendChild: () => void } | DocumentFragment} fragment
      * @returns {(child: { elice: Elice }) => void} 
      */
-    static setupChild(elice, fragment) {
+    static #__setupChild(elice) {
         /**
          * @param {{ elice: Elice }} child
          */
         return function setup(child) {
+
             if (child?.elice instanceof Elice) {
+
                 if (child.elice.tag.isDynamic()) {
 
                     elice.__dynamicChildren.push({
                         index: (child.elice.dynamic_child_index = elice.__dynamicChildren.length),
                         generator: child.elice.tag.updateValue
                     });
+
+                    // Elice vs { ??: Elice }
+                    elice.children.push(child.elice);
                 }
                 else {
                     if (child.elice.isHidden())
                         return;
                 }
-
-                
             }
+
+            else if (typeof child === 'function') {
+                // 함수 처리
+            }
+
             else if (Array.isArray(child)) {
                 child.forEach(setup);
             }
+
             else if (child === undefined || child === null || Number.isNaN(child)) {
                 return;
             }
+
             else if (isClient && child instanceof Node) {
                 // 각 노드별 처리
             }
+
             else {
                 const content = '' + child;
                 // EliceText [ txt(child); ]
@@ -288,7 +290,7 @@ export class Elice {
             = undefined;
 
         elice.child_index
-            = elice.index
+            // = elice.index
             = -1;
 
         elice.isUnmounted = true;
@@ -363,8 +365,8 @@ export class Elice {
 
 
 
-    static getNextIndex() {
-        return this.#_next_index;
-    }
+    // static getNextIndex() {
+    //     return this.#_next_index;
+    // }
 
 }
