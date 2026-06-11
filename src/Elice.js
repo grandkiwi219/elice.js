@@ -148,12 +148,18 @@ export class Elice extends EliceNode {
     }
 
 
-
-
     /**
      * @param  {AllowedEliceChild[]} children 
      */
-    appendChildren(children) {
+    appendChildren(...children) {
+        for (let i = 0; i < children.length; i++) {
+            this.#__setupChild(children[i]);
+        }
+    }
+    /**
+     * @param  {AllowedEliceChild[]} children 
+     */
+    appendChildrenArr(children) {
         for (let i = 0; i < children.length; i++) {
             this.#__setupChild(children[i]);
         }
@@ -525,7 +531,7 @@ export class Elice extends EliceNode {
 
         if (Array.isArray(child)) {
             let result = '';
-            for (let i = 0; child.length; i++) {
+            for (let i = 0; i < child.length; i++) {
                 result += this.#__toHtmlChild(child[i]);
             }
             return result;
@@ -657,7 +663,7 @@ export class EliceText extends EliceNode {
     }
 
     isHidden() {
-        return !isEmptyValue(this.content.getValue());
+        return isEmptyValue(this.content.getValue());
     }
 
     /**
@@ -679,8 +685,8 @@ export class EliceText extends EliceNode {
             if (elice_txt.isHidden())
                 return '';
 
-            if (elice_txt instanceof Text) 
-                return convertToEscape(elice_txt.textContent);
+            if (elice_txt.connected_node instanceof Text) 
+                return convertToEscape(elice_txt.connected_node.textContent);
 
             return convertToEscape(elice_txt.content.getValue());
         };
@@ -724,7 +730,7 @@ export class EliceComment extends EliceNode {
     }
 
     isHidden() {
-        return !isEmptyValue(this.content.getValue());
+        return isEmptyValue(this.content.getValue());
     }
 
     /**
@@ -740,16 +746,16 @@ export class EliceComment extends EliceNode {
         ? function(elice_cmt) {
             return elice_cmt.isHidden()
                 ? ''
-                : convertToEscape(elice_cmt.content.getValue());
+                : '<!--' + convertToEscape(elice_cmt.content.getValue()) + '-->';
         }
         : function(elice_cmt) {
             if (elice_cmt.isHidden())
                 return '';
 
-            if (elice_cmt instanceof Comment) 
-                return convertToEscape(elice_cmt.textContent);
+            if (elice_cmt.connected_node instanceof Comment) 
+                return '<!--' + convertToEscape(elice_cmt.connected_node.textContent) + '-->';
 
-            return convertToEscape(elice_cmt.content.getValue());
+            return '<!--' + convertToEscape(elice_cmt.content.getValue()) + '-->';
         };
 
     cleanup() {

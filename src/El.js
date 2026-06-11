@@ -15,7 +15,7 @@ export function el(tag = undefined, attributes = {}) {
      * @param  {...AllowedEliceChild} children 
      */
     function appendChildren(...children) {
-        processor.appendChildren(children);
+        processor.appendChildrenArr(children);
 
         return appendChildren;
     }
