@@ -1,6 +1,6 @@
 import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty.js";
 import { ElReactor } from "./ElReactor.js";
-import { isClient, isEmptyValue, isServer } from "./utils/index";
+import { convertToEscape, isClient, isEmptyValue, isServer } from "./utils/index.js";
 
 
 // TODO: undefined attribute -> remove, null attribute -> remain, non-value att
@@ -523,7 +523,7 @@ export class EliceText {
     toHtml() {
         return this.isHidden()
             ? undefined
-            : '' + this.content.getValue();
+            : convertToEscape(this.content.getValue());
     }
     
     cleanup() {
@@ -586,7 +586,7 @@ export class EliceComment {
     toHtml() {
         return this.isHidden()
             ? undefined
-            : '' + this.content.getValue();
+            : '<!--' + convertToEscape(this.content.getValue()) + '-->';
     }
     
     cleanup() {
