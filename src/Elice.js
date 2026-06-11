@@ -477,7 +477,7 @@ export class Elice extends EliceNode {
                 return elice.#__toHtmlForTag();
             }
             else if (tag instanceof HTMLElement) {
-                return tag.outerHTML; // - - -
+                return tag.outerHTML;
             }
 
             return '';
