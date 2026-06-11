@@ -40,7 +40,7 @@ const matchHtmlRegExp = /["'&<>]/;
  * @license MIT
  * @copyright Copyright(c) 2012-2013 TJ Holowaychuk
  * @copyright Copyright(c) 2015 Andreas Lubbe
- * @copyright Copyright(c) 2015 Andreas Lubbe
+ * @copyright Copyright(c) 2015 Tiancheng "Timothy" Gu
  * @see https://github.com/component/escape-html
  */
 export function convertToEscape(string) {
@@ -56,22 +56,22 @@ export function convertToEscape(string) {
     for (let i = match.index; i < str.length; i++) {
         switch (str.charCodeAt(i)) {
             case 34:
-                escape = '&quot;';
+                escape = '&quot;'; // "
                 break;
             case 38:
-                escape = '&amp;';
+                escape = '&amp;'; // &
                 break;
             case 39:
-                escape = '&#39;';
+                escape = '&#39;'; // '
                 break;
             case 60:
-                escape = '&lt;';
+                escape = '&lt;'; // <
                 break;
             case 62:
-                escape = '&gt;';
+                escape = '&gt;'; // >
                 break;
             case 96:
-                escape = '&#96;';
+                escape = '&#96;'; // `
                 break;
             default:
                 continue;
@@ -86,4 +86,22 @@ export function convertToEscape(string) {
     return lastIndex !== str.length
         ? html + str.substring(lastIndex, str.length)
         : html;
+}
+
+const kebab_cache = {};
+
+/**
+ * @param {string} key 
+ * @returns {string}
+ */
+export function convertToKebabCase(key) {
+    if (kebab_cache[key]) {
+        return kebab_cache[key];
+    }
+
+    const result = key.replace(/[A-Z]/g, match => "-" + match.toLowerCase());
+
+    kebab_cache[key] = result;
+
+    return result;
 }

@@ -24,7 +24,7 @@ export function el(tag, attributes) {
 
     Object.defineProperty(appendChildren, 'element', {
         get() {
-            return processor.connected_element;
+            return processor.connected_node;
         },
         configurable: true
     });

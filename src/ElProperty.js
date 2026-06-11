@@ -99,7 +99,7 @@ export class ElAttribute extends ElProperty {
 }
 
 
-import { convertToCSSStyleProperties } from "./utils/index.js";
+import { convertToCSSStyleProperties, convertToKebabCase } from "./utils/index.js";
 
 /**
  * @extends {ElProperty<ElCSSStyleProperties, ElStyleGenerator>}
@@ -124,6 +124,36 @@ export class ElStyle extends ElProperty {
      */
     initStyle(style = undefined) {
         this.#init_style = style;
+    }
+
+    /**
+     * @returns {string}
+     */
+    getValueStr() {
+        const val = this._value;
+
+        if (!val) return '';
+
+        if (typeof val === 'string') return val;
+
+        if (typeof val === 'object') {
+            let cssString = '';
+            const keys = Object.keys(val);
+
+            for (let i = 0; i < keys.length; i++) {
+                const key = keys[i];
+                const value = val[key];
+
+                if (value != null && value !== '') {
+                    if (cssString) cssString += ' ';
+                    cssString += convertToKebabCase(key) + ': ' + value + ';';
+                }
+            }
+            
+            return cssString;
+        }
+
+        return '';
     }
 
     /**
@@ -201,6 +231,13 @@ export class ElClass extends ElProperty {
      */
     initClass(classList = undefined) {
         this.#init_class = classList;
+    }
+
+    /**
+     * @returns {string}
+     */
+    getValueStr() {
+        return this.#str_value;
     }
 
     /**
