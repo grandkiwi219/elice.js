@@ -32,6 +32,9 @@ export class EliceNode {
     /** @returns {boolean} */
     isHidden() { return false; }
 
+    /** @returns {void} */
+    render() {}
+
     /** @returns {string} */
     toHtml() { return ''; }
 
@@ -82,7 +85,7 @@ export class Elice extends EliceNode {
 
     /** @type {EliceChildren[]} */
     children = [];
-    /** @type {{ index: number, generator: () => boolean }[]} */
+    /** @type {{ index: number, generator: AllowedDynamicEliceChild }[]} */
     __dynamicChildren = [];
 
 
@@ -116,7 +119,7 @@ export class Elice extends EliceNode {
         this.tag = ElProperty.__bindInitValue(tag, ElTag);
 
         this.xmlns = ElProperty.__bindInitValue(xmlns, ElXmlNS);
-        Elice.#__setXmlNSAboutTag(this);
+        this.#__setXmlNSAboutTag();
 
         this.style = ElProperty.__bindInitValue(style, ElStyle);
         this.className = ElProperty.__bindInitValue(className, ElClass);
@@ -145,21 +148,18 @@ export class Elice extends EliceNode {
 
 
     /**
-     * @typedef {{ elice: EliceChild } | any} AllowedEliceChild  | EliceChild | Node | string | number | bigint | boolean | undefined | null
-     */
-    /**
      * @param  {AllowedEliceChild[]} children 
      */
-    appendChildren(...children) {
+    appendChildren(children) {
         for (let i = 0; i < children.length; i++) {
-            Elice.#__setupChild.call(this, children[i]);
+            this.#__setupChild(children[i]);
         }
     }
     /**
      * @this {Elice}
      * @param {AllowedEliceChild} child 
      */
-    static #__setupChild(child) {
+    #__setupChild(child) {
 
         // CMT: 이 함수는 connected_node 에는 영향을 주지 않아야 함
         //      이 함수는 그저 children 과 dynamic_children 에 분류해서 저장할 뿐이여야 함
@@ -173,83 +173,43 @@ export class Elice extends EliceNode {
 
         if (typeof child === 'function') {
 
-            if (typeof child?.elice === 'object') {
-
-                if (child instanceof EliceNode) {
-    
-                    if (child.isHidden())
-                        return;
-        
-                    Elice.#__setupChildForEliceChild.call(this, /** @type {EliceChild} */(child));
-                }
+            if (typeof /** @type {El} */(child)?.elice === 'object') {
+                Elice.#__setupChild__EliceNode(this, /** @type {El} */(child).elice);
             }
 
             else {
-
-                const dynamic_index = (child.elice.__dynamic_child_index = this.__dynamicChildren.length);
-
-                this.__dynamicChildren.push({
-                    index: dynamic_index,
-                    generator: child
-                });
-
-                Elice.#__setupChildForDynamic.call(this, child);
+                this.#__setupChild__Dynamic(/** @type {AllowedDynamicEliceChild} */(child));
             }
         }
 
         else if (Array.isArray(child)) {
             for (let i = 0; i < child.length; i++) {
-                Elice.#__setupChild.call(this, child[i]);
+                this.#__setupChild(child[i]);
             }
         }
 
-        else if (child === undefined || child === null || Number.isNaN(child)) {
+        else if (isEmptyValue(child)) {
             // not dynamic => ignore
             return;
         }
 
         else if (typeof child === 'object') {
-
-            if (child instanceof EliceNode) {
-    
-                if (child.isHidden())
-                    return;
-    
-                Elice.#__setupChildForEliceChild.call(this, /** @type {EliceChild} */(child));
-            }
-
-            else if (isClient && child instanceof Node) {
-                // 클라이언트서 각 노드별 처리
-
-                if (child instanceof HTMLElement) {
-                    const el_child = new Elice(child);
-                    el_child.className.initClass(child.classList);
-                    el_child.style.initStyle(child.style);
-
-                    Elice.#__setupChildForEliceChild.call(this, el_child);
-                }
-
-                else if (child instanceof Text) {
-                    const el_node = new EliceText(child);
-                }
-
-                else if (child instanceof Comment) {
-
-                }
-            }
+            Elice.#__setupChild__Object(this, child);
         }
 
         else {
-            const content = '' + child;
-            // EliceText [ txt(child); ]
+            const el_child = new EliceText(child);
+
+            this.#__settingChild__EliceChild(el_child);
         }
     }
     /**
-     * @this {Elice}
      * @param {EliceChild} child 
+     * @param {number} [dynamic_index=-1]
      */
-    static #__setupChildForEliceChild(child) {
+    #__settingChild__EliceChild(child, dynamic_index = -1) {
         child.child_index = this.children.length;
+        child.__dynamic_child_index = dynamic_index;
 
         child.parent = this;
         child.prev = this.__last_child;
@@ -259,12 +219,220 @@ export class Elice extends EliceNode {
         this.children.push(child);
     }
     /**
-     * @this {Elice}
+     * EliceNode로써 처리될 시 false 반환
+     * @param {Elice} elice
+     * @param {EliceChild} child 
+     * @param {number} [dynamic_index] 
+     * @returns {boolean}
+     */
+    static #__setupChild__EliceNode(elice, child, dynamic_index) {
+        if (child instanceof EliceNode) {
+
+            if (child.isHidden())
+                return false;
+
+            elice.#__settingChild__EliceChild(/** @type {EliceChild} */(child), dynamic_index);
+            return false;
+        }
+
+        return true;
+    }
+    /**
+     * @type {(elice: Elice, child: object, dynamic_index?: number) => void}
+     */
+    static #__setupChild__Object = isServer
+        ? function(elice, child, dynamic_index) {
+            if (
+                Elice.#__setupChild__EliceNode(elice, child, dynamic_index)
+                && isClient && child instanceof Node
+            ) {
+                // 클라이언트서 각 노드별 처리
+
+                let el_child = undefined;
+
+                if (child instanceof HTMLElement) {
+                    el_child = new Elice(child);
+                    el_child.className.initClass(child.classList);
+                    el_child.style.initStyle(child.style);
+                }
+
+                else if (child instanceof Text) {
+                    el_child = new EliceText(child);
+                }
+
+                else if (child instanceof Comment) {
+                    el_child = new EliceComment(child);
+                }
+
+                else return;
+
+                elice.#__settingChild__EliceChild(el_child, dynamic_index);
+            }
+        }
+        : Elice.#__setupChild__EliceNode
+
+
+    /**
+     * @param {AllowedDynamicEliceChild} component 
+     * @param {boolean} [register=true] register information at __dynamicChildren
+     */
+    #__setupChild__Dynamic(component, register = true) {
+        const child = component();
+
+        const child_index = this.children.length;
+        const dynamic_index = this.__dynamicChildren.length;
+
+        if (typeof child === 'function') {
+
+            if (typeof /** @type {El} */(child)?.elice === 'object') {
+                Elice.#__setupChild__EliceNode(this, /** @type {El} */(child).elice, dynamic_index);
+            }
+
+            else {
+                this.#__setupChild__Dynamic(/** @type {AllowedDynamicEliceChild} */(child), false);
+            }
+        }
+
+        else if (Array.isArray(child)) {
+            /** @type {EliceChild[]} */
+            const flattened_array = [];
+
+            for (let i = 0; i < child.length; i++) {
+                this.#__setupChild__Dynamic__Array(flattened_array, child[i]);
+            }
+
+            this.children.push(flattened_array);
+        }
+
+        else if (isEmptyValue(child)) {
+            this.children.push(undefined);
+        }
+
+        else if (typeof child === 'object') {
+            Elice.#__setupChild__Object(this, child, dynamic_index);
+        }
+
+        else {
+            const el_child = new EliceText(child);
+
+            this.#__settingChild__EliceChild(el_child, dynamic_index);
+        }
+
+
+        if (register) {
+            this.__dynamicChildren.push({
+                index: child_index,
+                generator: component
+            });
+        }
+    }
+    /**
+     * @param {EliceChild[]} arr
      * @param {AllowedEliceChild} child 
      */
-    static #__setupChildForDynamic(child) {
+    #__setupChild__Dynamic__Array(arr, child) {
 
+        if (typeof child === 'function') {
+
+            if (typeof /** @type {El} */(child)?.elice === 'object') {
+                Elice.#__setupChild__Dynamic__Array__EliceNode(this, /** @type {El} */(child).elice, arr);
+            }
+
+            else {
+                this.#__setupChild__Dynamic__Array(arr, child());
+            }
+        }
+
+        else if (Array.isArray(child)) {
+
+            for (let i = 0; i < child.length; i++) {
+                this.#__setupChild__Dynamic__Array(arr, child[i]);
+            }
+        }
+
+        else if (isEmptyValue(child)) {
+            // 칸 예약 불필요
+            return;
+        }
+
+        else if (typeof child === 'object') {
+            Elice.#__setupChild__Dynamic__Array__Object(this, child, arr);
+        }
+
+        else {
+            const el_child = new EliceText(child);
+
+            this.#__settingChild__Dynamic__Array__EliceChild(el_child);
+
+            arr.push(el_child);
+        }
     }
+    /**
+     * @param {EliceChild} child
+     */
+    #__settingChild__Dynamic__Array__EliceChild(child) {
+        child.child_index = this.children.length;
+        child.__dynamic_child_index = this.__dynamicChildren.length;
+
+        child.parent = this;
+        child.prev = this.__last_child;
+
+        this.__last_child = child;
+    }
+    /**
+     * EliceNode로써 처리될 시 false 반환
+     * @param {Elice} elice
+     * @param {EliceChild} child
+     * @param {EliceChild[]} arr 
+     * @returns {boolean}
+     */
+    static #__setupChild__Dynamic__Array__EliceNode(elice, child, arr) {
+        if (child instanceof EliceNode) {
+
+            if (child.isHidden())
+                return false;
+
+            elice.#__settingChild__Dynamic__Array__EliceChild(/** @type {EliceChild} */(child));
+            arr.push(child);
+            return false;
+        }
+
+        return true;
+    }
+    /**
+     * @type {(elice: Elice, child: object, arr: EliceChild[]) => void}
+     */
+    static #__setupChild__Dynamic__Array__Object = isServer
+        ? function(elice, child, arr) {
+            if (
+                Elice.#__setupChild__Dynamic__Array__EliceNode(elice, child, arr)
+                && isClient && child instanceof Node
+            ) {
+                // 클라이언트서 각 노드별 처리
+
+                let el_child = undefined;
+
+                if (child instanceof HTMLElement) {
+                    el_child = new Elice(child);
+                    el_child.className.initClass(child.classList);
+                    el_child.style.initStyle(child.style);
+                }
+
+                else if (child instanceof Text) {
+                    el_child = new EliceText(child);
+                }
+
+                else if (child instanceof Comment) {
+                    el_child = new EliceComment(child);
+                }
+
+                else return;
+
+                elice.#__settingChild__Dynamic__Array__EliceChild(el_child);
+                arr.push(el_child);
+            }
+        }
+        : Elice.#__setupChild__Dynamic__Array__EliceNode
 
 
 
@@ -294,7 +462,7 @@ export class Elice extends EliceNode {
     static #__toHtml = isServer
         ? function(elice) {
             if (elice.tag) {
-                return Elice.#__toHtmlForTag(elice);
+                return elice.#__toHtmlForTag();
             }
 
             return '';
@@ -303,7 +471,7 @@ export class Elice extends EliceNode {
             const tag = elice.tag.getValue();
 
             if (typeof tag === "string") {
-                return Elice.#__toHtmlForTag(elice);
+                return elice.#__toHtmlForTag();
             }
             else if (tag instanceof HTMLElement) {
                 return tag.outerHTML; // - - -
@@ -312,45 +480,50 @@ export class Elice extends EliceNode {
             return '';
         };
     /**
-     * @param {Elice} elice 
      * @returns {string}
      */
-    static #__toHtmlForTag(elice) {
-        const children_str = Elice.#__toHtmlChild(elice.children);
-        const tag = elice.tag.getValue(),
-            xmlns = elice.xmlns.getURI(),
-            className = elice.className.getValueStr(),
-            style = elice.style.getValueStr();
-        let attributes = '';
+    #__toHtmlForTag() {
+        const children_str = this.#__toHtmlChild(this.children);
 
-        for (let i = 0; i < elice.attributes.length; i++) {
-            const val = elice.attributes[i].value.getValue();
+
+        const tag = this.tag.getValue(),
+            xmlns = this.xmlns.getURI(),
+            className = this.className.getValueStr(),
+            style = this.style.getValueStr();
+
+
+        let attributes = '';
+        for (let i = 0; i < this.attributes.length; i++) {
+            const val = this.attributes[i].value.getValue();
 
             if (val !== undefined && val !== null && !Number.isNaN(val))
-                attributes += ' ' + elice.attributes[i].key + '="' + val + '"';
+                attributes += ' ' + this.attributes[i].key + '="' + val + '"';
         }
 
+
         let content = tag;
+
 
         if (xmlns) content += ' xmlns="' + xmlns + '"';
         if (className) content += ' class="' + className + '"';
         if (style) content += ' style="' + style + '"';
+
 
         return '<' + content + '>'
             + children_str
         + '</' + tag + '>';
     }
     /**
-     * @param {EliceChildren} child 
+     * @param {EliceChildren[] | EliceChildren} child 
      * @returns {string}
      */
-    static #__toHtmlChild(child) {
+    #__toHtmlChild(child) {
         if (!child) return '';
 
         if (Array.isArray(child)) {
             let result = '';
             for (let i = 0; child.length; i++) {
-                result += Elice.#__toHtmlChild(child);
+                result += this.#__toHtmlChild(child[i]);
             }
             return result;
         }
@@ -366,38 +539,31 @@ export class Elice extends EliceNode {
      * @param {boolean} [_sub=false] if this is child
      */
     cleanup(_sub = false) {
-        Elice.#__cleanup(this, _sub);
-    }
-    /**
-     * @param {Elice} elice 
-     * @param {boolean} [_sub=false] if this is child
-     */
-    static #__cleanup(elice, _sub = false) {
-        if (!_sub && isClient && elice.connected_node)
-            elice.connected_node.remove();
-        elice.connected_node = undefined;
+        if (!_sub && isClient && this.connected_node)
+            this.connected_node.remove();
+        this.connected_node = undefined;
 
-        Elice.#__cleanupChildren(elice.children);
-        elice.children.length = 0;
-        elice.__dynamicChildren = [];
+        this.#__cleanupChildren(this.children);
+        this.children.length = 0;
+        this.__dynamicChildren = [];
 
-        elice.parent
-            = elice.prev
-            = elice.next
+        this.parent
+            = this.prev
+            = this.next
             = undefined;
 
-        elice.child_index
-            = elice.__dynamic_child_index
+        this.child_index
+            = this.__dynamic_child_index
             = -1;
 
-        elice.isUnmounted = true;
+        this.isUnmounted = true;
 
         // property cleanup?
     }
     /**
      * @param {EliceChildren[]} children 
      */
-    static #__cleanupChildren(children) {
+    #__cleanupChildren(children) {
 
         while (children.length > 0) {
             const child = children.pop();
@@ -405,7 +571,7 @@ export class Elice extends EliceNode {
             if (!child) continue;
 
             if (Array.isArray(child)) {
-                Elice.#__cleanupChildren(child);
+                this.#__cleanupChildren(child);
                 continue;
             }
 
@@ -417,22 +583,19 @@ export class Elice extends EliceNode {
 
 
 
-    /**
-     * @param {Elice} elice
-     */
-    static #__setXmlNSAboutTag(elice) {
+    #__setXmlNSAboutTag() {
         let tmp_xmlns = undefined;
 
-        const tag_v = elice.tag.getValue();
+        const tag_v = this.tag.getValue();
         switch (typeof tag_v) {
             case "string": {
-                elice.__tag_is_HTMLElement = false;
+                this.__tag_is_HTMLElement = false;
                 tmp_xmlns = ElTag.__decideXmlNS(tag_v);
                 break;
             }
 
             case "undefined": {
-                elice.__tag_is_HTMLElement = false;
+                this.__tag_is_HTMLElement = false;
                 break;
             }
 
@@ -441,8 +604,8 @@ export class Elice extends EliceNode {
                     throw new Error("Error! Need HTMLElement");
 
                 if (tag_v instanceof HTMLElement) {
-                    elice.__tag_is_HTMLElement = true;
-                    elice.connected_node = tag_v;
+                    this.__tag_is_HTMLElement = true;
+                    this.connected_node = tag_v;
                 }
                 else {
                     throw new Error("Need HTMLElement");
@@ -452,12 +615,12 @@ export class Elice extends EliceNode {
             }
 
             default: 
-                elice.__tag_is_HTMLElement = false;
+                this.__tag_is_HTMLElement = false;
                 return;
         }
 
-        if (tmp_xmlns && !elice.xmlns.getValue())
-            elice.xmlns.setValue(tmp_xmlns);
+        if (tmp_xmlns && !this.xmlns.getValue())
+            this.xmlns.setValue(tmp_xmlns);
     }
 
 
@@ -520,25 +683,19 @@ export class EliceText extends EliceNode {
         };
 
     cleanup() {
-        EliceText.#__cleanup(this);
-    }
-    /**
-     * @param {EliceText} elice_txt 
-     */
-    static #__cleanup(elice_txt) {
-        if (isClient && elice_txt.connected_node)
-            elice_txt.connected_node.remove();
+        if (isClient && this.connected_node)
+            this.connected_node.remove();
 
         // @ts-ignore
-        elice_txt.content 
-            = elice_txt.connected_node
-            = elice_txt.parent
-            = elice_txt.prev
-            = elice_txt.next
+        this.content 
+            = this.connected_node
+            = this.parent
+            = this.prev
+            = this.next
             = undefined;
 
-        elice_txt.child_index
-            = elice_txt.__dynamic_child_index
+        this.child_index
+            = this.__dynamic_child_index
             = -1;
     }
 }
@@ -593,25 +750,19 @@ export class EliceComment extends EliceNode {
         };
 
     cleanup() {
-        EliceComment.#__cleanup(this);
-    }
-    /**
-     * @param {EliceComment} elice_cmt 
-     */
-    static #__cleanup(elice_cmt) {
-        if (isClient && elice_cmt.connected_node)
-            elice_cmt.connected_node.remove();
+       if (isClient && this.connected_node)
+            this.connected_node.remove();
 
         // @ts-ignore
-        elice_cmt.content 
-            = elice_cmt.connected_node
-            = elice_cmt.parent
-            = elice_cmt.prev
-            = elice_cmt.next
+        this.content 
+            = this.connected_node
+            = this.parent
+            = this.prev
+            = this.next
             = undefined;
 
-        elice_cmt.child_index
-            = elice_cmt.__dynamic_child_index
+        this.child_index
+            = this.__dynamic_child_index
             = -1;
     }
 }

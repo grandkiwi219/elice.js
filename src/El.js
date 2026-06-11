@@ -1,16 +1,19 @@
-import { Elice } from "./Elice";
+import { Elice } from "./Elice.js";
 
 
-export function el(tag, attributes) {
+/** @type {El} */
+export function el(tag = undefined, attributes = {}) {
 
     // 내부에서 데이터 처리
-    let processor = new Elice(tag, attributes);
+    const processor = new Elice(tag, attributes);
 
-    
+    /**
+     * @param  {...AllowedEliceChild} children 
+     */
+    function appendChildren(...children) {
+        processor.appendChildren(children);
 
-
-    function appendChildren() {
-
+        return appendChildren;
     }
 
     // --- 
@@ -18,15 +21,13 @@ export function el(tag, attributes) {
     Object.defineProperty(appendChildren, 'elice', {
         get() {
             return processor;
-        },
-        configurable: true
+        }
     });
 
     Object.defineProperty(appendChildren, 'element', {
         get() {
             return processor.connected_node;
-        },
-        configurable: true
+        }
     });
 
     // ---

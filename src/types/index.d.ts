@@ -3,10 +3,21 @@ import { Elice, EliceComment, EliceText } from "../Elice";
 
 declare global {
 
+    // El
+
+    interface El {
+        (): any;
+        elice: EliceChild;
+    }
+
+
     // Elice
 
     type EliceChild = Elice | EliceText | EliceComment;
-    type EliceChildren = EliceChild | undefined | EliceChildren[];
+    type EliceChildren = EliceChild | undefined | EliceChild[];
+
+    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | EliceChild | Node | string | number | bigint | boolean | object | undefined | null;
+    type AllowedDynamicEliceChild = () => AllowedEliceChild;
 
 
     // HTML attribute
