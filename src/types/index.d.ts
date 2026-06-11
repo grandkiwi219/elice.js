@@ -8,6 +8,12 @@ declare global {
     interface El {
         (): any;
         elice: EliceChild;
+        element: HTMLElement | undefined;
+    }
+
+    interface ElContent {
+        elice: EliceChild;
+        node: Node | undefined;
     }
 
 
@@ -16,7 +22,8 @@ declare global {
     type EliceChild = Elice | EliceText | EliceComment;
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
-    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | EliceChild | Node | string | number | bigint | boolean | object | undefined | null;
+    type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;
+    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | EliceChild | AllowedEliceType;
     type AllowedDynamicEliceChild = () => AllowedEliceChild;
 
 
@@ -50,7 +57,7 @@ declare global {
     type ElXmlNSValue = 'MathML' | 'HTML' | 'SVG' | ElXmlNamespaceURI;
     type ElXmlNSGenerator = ElGeneratorItem<ElXmlNSValue>;
 
-    type ElTagValue = string;
+    type ElTagValue = string | HTMLElement | undefined;
     type ElTagGenerator = ElGeneratorItem<ElTagValue>;
 
     type ElLiveElementValue = HTMLElement;

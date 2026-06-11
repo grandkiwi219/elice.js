@@ -1,7 +1,11 @@
-import { Elice } from "./Elice.js";
+import { Elice, EliceComment, EliceText } from "./Elice.js";
 
 
-/** @type {El} */
+/**
+ * @param {ElTagValue} [tag=undefined] 
+ * @param {{}} [attributes={}] 
+ * @returns {El}
+ */
 export function el(tag = undefined, attributes = {}) {
 
     // 내부에서 데이터 처리
@@ -33,5 +37,60 @@ export function el(tag = undefined, attributes = {}) {
     // ---
 
     return appendChildren;
+}
 
+/**
+ * @param {AllowedEliceType} content 
+ * @returns {ElContent}
+ */
+export function txt(content) {
+    const processor = new EliceText(content);
+
+    const result = {};
+
+    // --- 
+
+    Object.defineProperty(result, 'elice', {
+        get() {
+            return processor;
+        }
+    });
+
+    Object.defineProperty(result, 'node', {
+        get() {
+            return processor.connected_node;
+        }
+    });
+
+    // ---
+
+    return result;
+}
+
+/**
+ * @param {AllowedEliceType} content 
+ * @returns {ElContent}
+ */
+export function cmt(content) {
+    const processor = new EliceComment(content);
+
+    const result = {};
+
+    // --- 
+
+    Object.defineProperty(result, 'elice', {
+        get() {
+            return processor;
+        }
+    });
+
+    Object.defineProperty(result, 'node', {
+        get() {
+            return processor.connected_node;
+        }
+    });
+
+    // ---
+
+    return result;
 }

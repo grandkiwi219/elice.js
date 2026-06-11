@@ -35,6 +35,9 @@ export class EliceNode {
     /** @returns {void} */
     render() {}
 
+    reload() {}
+    redrawing() {}
+
     /** @returns {string} */
     toHtml() { return ''; }
 
