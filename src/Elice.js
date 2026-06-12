@@ -40,6 +40,11 @@ export class EliceNode {
 
     reload() {}
 
+    // reappend() {}
+
+    /**
+     * connected_node 가 존재할 때 사용하여, 자기자신의 특성을 재할당을 시도
+     */
     redrawing() {}
 
     /** @returns {string} */
@@ -575,32 +580,43 @@ export class Elice extends EliceNode {
         const connected_node = this.connected_node;
 
         if (connected_node) {
-            const className = this.className.getValueStr();
-            if (className) {
-                connected_node.className = connected_node.className 
-                    ? connected_node.className + ' ' + className
-                    : className;
-            }
-
-            Object.assign(/** @type {HTMLElement} */(connected_node).style, 
-                this.style.getValue()
-            );
-
-            const attributes = this.attributes;
-
-            for (let i = 0; i < attributes.length; i++) {
-                const att = attributes[i];
-
-                const att_v = att.value.getValue();
-
-                if (att_v === undefined || att_v === null || Number.isNaN(att_v))
-                    continue;
-
-                connected_node.setAttribute(att.key, att_v);
-            }
+            this.redrawing();
 
             connected_node.appendChild(fragment);
             renderTarget.appendChild(connected_node);
+        }
+    }
+
+
+
+
+
+    redrawing() {
+
+        const connected_node = /** @type { HTMLElement | Element} */(this.connected_node);
+
+        const className = this.className.getValueStr();
+        if (className) {
+            connected_node.className = connected_node.className 
+                ? connected_node.className + ' ' + className
+                : className;
+        }
+
+        Object.assign(/** @type {HTMLElement} */(connected_node).style, 
+            this.style.getValue()
+        );
+
+        const attributes = this.attributes;
+
+        for (let i = 0; i < attributes.length; i++) {
+            const att = attributes[i];
+
+            const att_v = att.value.getValue();
+
+            if (att_v === undefined || att_v === null || Number.isNaN(att_v))
+                continue;
+
+            connected_node.setAttribute(att.key, att_v);
         }
     }
 
@@ -845,6 +861,10 @@ export class EliceText extends EliceNode {
         renderTarget.appendChild(this.connected_node);
     }
 
+    redrawing() {
+        /** @type {Text} */(this.connected_node).textContent = this.content.getValue();
+    }
+
     /**
      * @returns {string} 
      */
@@ -930,6 +950,10 @@ export class EliceComment extends EliceNode {
         this.connected_node = document.createComment(content_v);
 
         renderTarget.appendChild(this.connected_node);
+    }
+
+    redrawing() {
+        /** @type {Comment} */(this.connected_node).textContent = this.content.getValue();
     }
 
     /**
