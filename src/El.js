@@ -2,8 +2,8 @@ import { Elice, EliceComment, EliceText } from "./Elice.js";
 
 
 /**
- * @param {ElTagValue} [tag=undefined] 
- * @param {{}} [attributes={}] 
+ * @param {ElTagValue | (() => ElTagValue)} [tag=undefined] 
+ * @param {ElAttributes} [attributes={}] 
  * @returns {El}
  */
 export function el(tag = undefined, attributes = {}) {
@@ -46,7 +46,7 @@ export function el(tag = undefined, attributes = {}) {
 export function txt(content) {
     const processor = new EliceText(content);
 
-    const result = {};
+    const result = () => undefined;
 
     // --- 
 
@@ -74,7 +74,7 @@ export function txt(content) {
 export function cmt(content) {
     const processor = new EliceComment(content);
 
-    const result = {};
+    const result = () => undefined;
 
     // --- 
 

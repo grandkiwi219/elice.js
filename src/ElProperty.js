@@ -99,7 +99,7 @@ export class ElAttribute extends ElProperty {
 }
 
 
-import { convertToCSSStyleProperties, convertToKebabCase } from "./utils/index.js";
+import { convertToCSSStyleProperties, convertToKebabCase, isServer } from "./utils/index.js";
 
 /**
  * @extends {ElProperty<ElCSSStyleProperties, ElStyleGenerator>}
@@ -424,6 +424,34 @@ export class ElTag extends ElProperty {
         }
 
         return tmp_xmlns;
+    }
+
+    /** 
+     * @type {(tag: ElTagValue, xmlns?: ElXmlNamespaceURI) => HTMLElement | Element | undefined}
+     */
+    static __generateElement(tag, xmlns) {
+        const type = typeof tag;
+
+        switch (type) {
+            case 'string': {
+                if (xmlns) {
+                    return document.createElementNS((xmlns), /** @type {string} */(tag));
+                }
+                else {
+                    return document.createElement(/** @type {string} */(tag));
+                }
+            }
+
+            case 'object': {
+                if (tag instanceof HTMLElement) {
+                    return tag;
+                }
+                
+                return undefined;
+            }
+
+            default: return undefined;
+        }
     }
 
 }

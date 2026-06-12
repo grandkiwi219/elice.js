@@ -6,14 +6,25 @@ declare global {
     // El
 
     interface El {
-        (): any;
-        elice: EliceChild;
-        element: HTMLElement | undefined;
+        (...children: AllowedEliceChild[]): El;
+        readonly elice: EliceChild;
+        readonly element: HTMLElement | Element | undefined;
     }
 
     interface ElContent {
-        elice: EliceChild;
-        node: Node | undefined;
+        (): void;
+        readonly elice: EliceChild;
+        readonly node: Node | undefined;
+    }
+
+    interface ElAttributes extends Record<string, any> {
+        xmlns?: ElXmlNSValue | (() => ElXmlNSValue);
+        style?: ElStyleValue | (() => ElStyleValue);
+        className?: ElClassValue | (() => ElClassValue);
+        // on?: ;
+        // ref?: ;
+        // states?: ;
+        // data?: ;
     }
 
 
@@ -23,7 +34,7 @@ declare global {
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
     type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;
-    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | EliceChild | AllowedEliceType;
+    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | ElContent | EliceChild | AllowedEliceType;
     type AllowedDynamicEliceChild = () => AllowedEliceChild;
 
 
@@ -57,7 +68,7 @@ declare global {
     type ElXmlNSValue = 'MathML' | 'HTML' | 'SVG' | ElXmlNamespaceURI;
     type ElXmlNSGenerator = ElGeneratorItem<ElXmlNSValue>;
 
-    type ElTagValue = string | HTMLElement | undefined;
+    type ElTagValue = string | HTMLElement | Element | undefined;
     type ElTagGenerator = ElGeneratorItem<ElTagValue>;
 
     type ElLiveElementValue = HTMLElement;
