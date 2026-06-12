@@ -545,16 +545,12 @@ export class Elice extends EliceNode {
 
 
     /**
-     * @param {boolean} [_sub=false] if this is child
+     * @param {boolean | HTMLElement | undefined} [remove_node] remove this child
      */
     cleanup(remove_node = this.connected_node) {
         if (remove_node && isClient)
             this.connected_node.remove();
         this.connected_node = undefined;
-
-        this.#__cleanupChildren(this.children);
-        this.children.length = 0;
-        this.__dynamicChildren = [];
 
         this.parent
             = this.prev
@@ -567,7 +563,21 @@ export class Elice extends EliceNode {
 
         this.isUnmounted = true;
 
-        // property cleanup?
+        this.tag.cleanup();
+        this.xmlns.cleanup();
+        this.className.cleanup;
+        this.style.cleanup();
+
+        const atts = this.attributes;
+
+        for (let i = 0; i < atts.length; i++) {
+            atts[i].value.cleanup();
+        }
+        this.attributes.length = 0;
+
+        this.#__cleanupChildren(this.children);
+        this.children.length = 0;
+        this.__dynamicChildren.length = 0;
     }
     /**
      * @param {EliceChildren[]} children 
@@ -692,8 +702,7 @@ export class EliceText extends EliceNode {
         };
 
     cleanup() {
-        if (isClient && this.connected_node)
-            this.connected_node.remove();
+        this.connected_node = undefined;
 
         // @ts-ignore
         this.content 
@@ -759,8 +768,7 @@ export class EliceComment extends EliceNode {
         };
 
     cleanup() {
-       if (isClient && this.connected_node)
-            this.connected_node.remove();
+       this.connected_node = undefined;
 
         // @ts-ignore
         this.content 
