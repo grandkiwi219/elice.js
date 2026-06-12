@@ -158,6 +158,8 @@ export class Elice extends EliceNode {
         for (let i = 0; i < children.length; i++) {
             this.#__setupChild(children[i]);
         }
+
+        return this;
     }
     /**
      * @param  {AllowedEliceChild[]} children 
@@ -252,10 +254,10 @@ export class Elice extends EliceNode {
         return true;
     }
     /**
-     * @type {(elice: Elice, child: object, dynamic_index?: number) => void}
+     * @type {(elice: Elice, child: object) => void}
      */
     static #__setupChild__Object = isServer
-        ? function(elice, child, dynamic_index) {
+        ? function(elice, child) {
             if (
                 Elice.#__setupChild__EliceNode(elice, child)
                 && isClient && child instanceof Node
