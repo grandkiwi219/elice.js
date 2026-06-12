@@ -39,6 +39,7 @@ export class EliceNode {
     render(renderTarget) {}
 
     reload() {}
+
     redrawing() {}
 
     /** @returns {string} */
@@ -569,7 +570,7 @@ export class Elice extends EliceNode {
             }
         }
 
-        this.connected_node = ElTag.__generateElement(tag_v, this.xmlns.getURI());
+        this.connected_node = ElTag.__generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
 
         const connected_node = this.connected_node;
 

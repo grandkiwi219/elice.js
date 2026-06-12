@@ -427,31 +427,24 @@ export class ElTag extends ElProperty {
     }
 
     /** 
-     * @type {(tag: ElTagValue, xmlns?: ElXmlNamespaceURI) => HTMLElement | Element | undefined}
+     * @type {(tag: ElTagValue, __tag_is_HTMLElement: boolean, xmlns?: ElXmlNamespaceURI) => HTMLElement | Element | undefined}
      */
-    static __generateElement(tag, xmlns) {
-        const type = typeof tag;
+    static __generateElement(tag, __tag_is_HTMLElement, xmlns) {
 
-        switch (type) {
-            case 'string': {
-                if (xmlns) {
-                    return document.createElementNS((xmlns), /** @type {string} */(tag));
-                }
-                else {
-                    return document.createElement(/** @type {string} */(tag));
-                }
-            }
-
-            case 'object': {
-                if (tag instanceof HTMLElement) {
-                    return tag;
-                }
-                
-                return undefined;
-            }
-
-            default: return undefined;
+        if (__tag_is_HTMLElement) {
+            return /** @type {HTMLElement} */(tag);
         }
+
+        if (typeof tag === 'string') {
+            if (xmlns) {
+                return document.createElementNS((xmlns), tag);
+            }
+            else {
+                return document.createElement(tag);
+            }
+        }
+
+        return undefined;
     }
 
 }
