@@ -547,8 +547,8 @@ export class Elice extends EliceNode {
     /**
      * @param {boolean} [_sub=false] if this is child
      */
-    cleanup(_sub = false) {
-        if (!_sub && isClient && this.connected_node)
+    cleanup(remove_node = this.connected_node) {
+        if (remove_node && isClient)
             this.connected_node.remove();
         this.connected_node = undefined;
 
@@ -584,7 +584,7 @@ export class Elice extends EliceNode {
                 continue;
             }
 
-            child.cleanup(true);
+            child.cleanup(false);
         }
     }
 
