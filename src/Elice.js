@@ -92,6 +92,9 @@ export class EliceNode {
         if (this.prev) {
             const prev = this.prev;
 
+            if (prev.next === /** @type {EliceChild} */(/** @type {unknown} */(this)))
+                return;
+
             this.next = prev.next;
             prev.next = /** @type {EliceChild} */(/** @type {unknown} */(this));
 
@@ -153,6 +156,9 @@ export class EliceNode {
             // 바로 return 하여 작업이 실행되지 않게 하기 때문에 무시한다
             EliceNode.#__replaceBetweenThisAndUntilIndex(this, this.prev, /** @type {Elice} */(this.parent).children.length - 1, -1);
         }
+
+        if (this.prev)
+            this.prev.next = this.next;
     }
 
     /**
@@ -274,6 +280,11 @@ export class EliceNode {
     }
 }
 
+
+
+
+
+
 export class Elice extends EliceNode {
 
 
@@ -363,7 +374,7 @@ export class Elice extends EliceNode {
         for (const att in _attributes) {
             this.attributes.push({ 
                 key: att,
-                value: ElProperty.__bindInitValue(att, ElAttribute)
+                value: ElProperty.__bindInitValue(_attributes[att], ElAttribute)
             });
         }
 
