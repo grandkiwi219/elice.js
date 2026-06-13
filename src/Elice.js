@@ -110,11 +110,11 @@ export class EliceNode {
             }
 
             if (this.next) {
-                EliceNode.__replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), this.next.child_index, this.next.children_index);
+                EliceNode.#__replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), this.next.child_index, this.next.children_index);
             }
             else {
                 // prev 는 있는데 this.next 가 없다면 끝까지 순회할 것
-                EliceNode.__replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), parent.children.length - 1, -1);
+                EliceNode.#__replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), parent.children.length - 1, -1);
             }
 
         }
@@ -126,7 +126,7 @@ export class EliceNode {
 
             // next 붙이기 작업 
             // -> rehide 는 prev 에 관심이 있을 뿐 next 에는 관심이 없음
-            EliceNode.__replaceAndFindNext(this);
+            EliceNode.#__replaceAndFindNext(this);
         }
     }
 
@@ -146,12 +146,12 @@ export class EliceNode {
         // this.next 가 있는 경우 -> this.next.prev = this.prev
 
         if (this.next) {
-            EliceNode.__replaceBetweenThisAndUntilIndex(this, this.prev, this.next.child_index, this.children_index);
+            EliceNode.#__replaceBetweenThisAndUntilIndex(this, this.prev, this.next.child_index, this.children_index);
         }
         else {
             // reload 는 parent 가 없는 경우
             // 바로 return 하여 작업이 실행되지 않게 하기 때문에 무시한다
-            EliceNode.__replaceBetweenThisAndUntilIndex(this, this.prev, /** @type {Elice} */(this.parent).children.length - 1, -1);
+            EliceNode.#__replaceBetweenThisAndUntilIndex(this, this.prev, /** @type {Elice} */(this.parent).children.length - 1, -1);
         }
     }
 
@@ -173,7 +173,7 @@ export class EliceNode {
      * @param {number} until_index elice.next.child_index or elice.parent.children.length
      * @param {number} until_children_index elice.next.children_index
      */
-    static __replaceBetweenThisAndUntilIndex(elice, prev_target, until_index, until_children_index) {
+    static #__replaceBetweenThisAndUntilIndex(elice, prev_target, until_index, until_children_index) {
         const p_children = /** @type {Elice} */(elice.parent).children;
 
         if (elice.children_index > -1) {
@@ -227,7 +227,7 @@ export class EliceNode {
      * @param {EliceNode} elice 
      * @param {EliceChild | undefined} [prev_target=elice.prev] > #.prev = prev_target
      */
-    static __replaceAndFindNext(elice, prev_target = elice.prev) {
+    static #__replaceAndFindNext(elice, prev_target = elice.prev) {
         const p_children = /** @type {Elice} */(elice.parent).children;
 
         if (elice.children_index > -1) {
