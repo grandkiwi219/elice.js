@@ -5,19 +5,39 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 // TODO: undefined attribute -> remove, null attribute -> remain, non-value att
 
+/**
+ * @enum {number}
+ */
+const EliceType = {
+    EliceNode: -1,
+    Elice: 1,
+    EliceText: 2,
+    EliceComment: 3
+}
+
 export class EliceNode {
+
+    /**
+     * @protected
+     * @type {EliceType}
+     */
+    __type = EliceType.EliceNode;
 
     /**
      * child index by parent
      */
     child_index = -1;
     /**
+     * children index by parent.children->[...,[this], ...]
+     */
+    children_index = -1;
+    /**
      * child index by parent
      */
     __dynamic_child_index = -1;
 
 
-    /** @type {EliceChild | undefined} */
+    /** @type {Elice | undefined} */
     parent = undefined;
     /** @type {EliceChild | undefined} */
     prev = undefined;
@@ -27,6 +47,8 @@ export class EliceNode {
 
     /** @type {Node | undefined} */
     connected_node = undefined;
+    /** @type {HTMLElement | Element | undefined} */
+    __rendered_target = undefined;
 
 
     /** @returns {boolean} */
@@ -34,13 +56,104 @@ export class EliceNode {
 
     /**
      * @param {HTMLElement | Element | DocumentFragment} [renderTarget] 
+     * @param {boolean} [_storing=true] If renderTarget is obvious, pass true as a parameter
      * @returns {void}
      */
-    render(renderTarget) {}
+    render(renderTarget, _storing = true) {}
 
     reload() {}
 
-    // reappend() {}
+    /** 
+     * connected_node 가 존재할 때, 자기자신을 tag 가 undefined 일 경우일 때 사용하여,
+     * 다시 할당
+     * - children 이 모두 적용되었을 것을 상정하고 append
+     * 
+     * - parent 가 존재
+     * - __rendered_target 이 존재
+     * - parent 의 자식들 중 - reload 과정에서 isHidden 으로 결정난 자식들은 스스로 prev와 next 를 정리했음을 상정
+     */
+    reappend() {
+        // 이미 각 노드가 reload 시 prev, next 를 정리했음을 상정
+        // -> this.prev 가 없다면 child_index + @ 
+        // -> !isHidden() 인 노드를 prev 로 받아들일 것
+
+        // - prev 의 next 를 this.next 에 적용 후 this 로 적용
+
+        // 문제점: reload 한다고 해도 원래 undefined 였던 요소가 사이에 끼어있다면?
+        // -> 해결책: - @, + @ 인 부분을 검색해야 함
+        //  -> 추가: 자신의 child_index 가 0일 경우와 this.parent.children.length === this.child_index 일 경우?
+
+        // => 해결책: rehide 에서 사후처리를 담당하여 문제를 걱정할 이유를 만들어 주지 않음
+
+        // 문제점: 새로 생긴 this 에 대해 this.next 사이의 EliceChild가 갈고리를 걸 필요가 있음
+
+        const parent = /** @type {Elice} */(this.parent);
+
+        if (this.prev) {
+            const prev = this.prev;
+
+            this.next = prev.next;
+            prev.next = /** @type {EliceChild} */(/** @type {unknown} */(this));
+
+            if (this.next) {
+                /** @type {Element} */
+                (parent.connected_node)
+                    .insertBefore(
+                        /** @type {Element} */(this.connected_node),
+                        /** @type {Node} */(this.next.connected_node)
+                    );
+            }
+            else {
+                /** @type {Element} */
+                (parent.connected_node)
+                    .appendChild(/** @type {Element} */(this.connected_node));
+            }
+
+            if (this.next) {
+                EliceNode.__replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), this.next.child_index, this.next.children_index);
+            }
+            else {
+                // prev 는 있는데 this.next 가 없다면 끝까지 순회할 것
+                EliceNode.__replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), parent.children.length - 1, -1);
+            }
+
+        }
+
+        else {
+            /** @type {Element} */
+            (parent.connected_node)
+                .prepend(/** @type {Element} */(this.connected_node));
+
+            // next 붙이기 작업 
+            // -> rehide 는 prev 에 관심이 있을 뿐 next 에는 관심이 없음
+            EliceNode.__replaceAndFindNext(this);
+        }
+    }
+
+    /**
+     * reappend 와는 반대되는 개념으로,
+     * 제거 후 prev 와 next 까지 범위를 정리
+     */
+    rehide() {
+        /** @type {HTMLElement} */(this.connected_node).remove();
+
+        // this.prev 사이까지는 this.prev 를 가리키고 this.next 에는 관심이 없다.
+        // 따라서 this.prev 와 this 사이는 건들지 않음
+        // 그렇다는 건 this.next 와 this 사이를 건들여야 함
+
+        // 그 사이 EliceChildren 에 대해서는 #.prev 를 this.prev 로 교체를 해주는 작업이 필요
+        // 그리고 마지막은 this.next 까지 혹은 this.parent.children.length 를 벗어난 경우까지 반복
+        // this.next 가 있는 경우 -> this.next.prev = this.prev
+
+        if (this.next) {
+            EliceNode.__replaceBetweenThisAndUntilIndex(this, this.prev, this.next.child_index, this.children_index);
+        }
+        else {
+            // reload 는 parent 가 없는 경우
+            // 바로 return 하여 작업이 실행되지 않게 하기 때문에 무시한다
+            EliceNode.__replaceBetweenThisAndUntilIndex(this, this.prev, /** @type {Elice} */(this.parent).children.length - 1, -1);
+        }
+    }
 
     /**
      * connected_node 가 존재할 때 사용하여, 자기자신의 특성을 재할당을 시도
@@ -52,9 +165,120 @@ export class EliceNode {
 
     /** @returns {void} */
     cleanup() {}
+
+        /**
+     * until_index 까지 모든 EliceChildren 에 대해 변경
+     * @param {EliceNode} elice 
+     * @param {EliceChild | undefined} prev_target #.prev = prev_target
+     * @param {number} until_index elice.next.child_index or elice.parent.children.length
+     * @param {number} until_children_index elice.next.children_index
+     */
+    static __replaceBetweenThisAndUntilIndex(elice, prev_target, until_index, until_children_index) {
+        const p_children = /** @type {Elice} */(elice.parent).children;
+
+        if (elice.children_index > -1) {
+
+            const p_c_children = /** @type {EliceChild[]} */(p_children[elice.child_index]);
+
+            let uci = p_c_children.length;
+
+            let skip = false;
+
+            if (elice.child_index === until_index) {
+                uci = until_children_index;
+                skip = true;
+            }
+
+            for (let i = elice.children_index + 1; i <= uci; i++) {
+                p_c_children[i].prev = prev_target;
+            }
+
+            if (skip) return;
+        }
+
+        if (until_children_index > -1) {
+            const p_c_children = /** @type {EliceChild[]} */(p_children[until_index]);
+
+            for (let i = 0; i <= until_children_index; i++) {
+                p_c_children[i].prev = prev_target;
+            }
+
+            until_index--;
+        }
+
+        for (let i = elice.child_index + 1; i <= until_index; i++) {
+            const p_child = p_children[i];
+
+            if (!p_child) continue;
+
+            if (Array.isArray(p_child)) {
+                for (let j = 0; j < p_child.length; j++) {
+                    p_child[j].prev = prev_target;
+                }
+                continue;
+            }
+
+            p_child.prev = prev_target;
+        }
+
+    }
+    /**
+     * this.next 를 할당해야할 경우
+     * @param {EliceNode} elice 
+     * @param {EliceChild | undefined} [prev_target=elice.prev] > #.prev = prev_target
+     */
+    static __replaceAndFindNext(elice, prev_target = elice.prev) {
+        const p_children = /** @type {Elice} */(elice.parent).children;
+
+        if (elice.children_index > -1) {
+            const p_c_children = /** @type {EliceChild[]} */(p_children[elice.child_index]);
+
+            for (let i = elice.children_index + 1; i <= p_c_children.length; i++) {
+                const p_c_child = p_c_children[i];
+
+                p_c_child.prev = prev_target;
+
+                if (!p_c_child.isHidden()) {
+                    elice.next = p_c_child;
+                    return;
+                }
+            }
+        }
+
+        for (let i = elice.child_index + 1; i < p_children.length; i++) {
+            const p_child = p_children[i];
+
+            if (!p_child) continue;
+
+            if (Array.isArray(p_child)) {
+                for (let j = 0; j < p_child.length; j++) {
+                    const real_p_child = p_child[j];
+
+                    real_p_child.prev = prev_target;
+
+                    if (!real_p_child.isHidden()) {
+                        elice.next = real_p_child;
+                        return;
+                    }
+                }
+                continue;
+            }
+
+            p_child.prev = prev_target;
+
+            if (!p_child.isHidden()) {
+                elice.next = p_child;
+                return;
+            }
+        }
+    }
 }
 
 export class Elice extends EliceNode {
+
+
+
+    __type = EliceType.Elice;
 
     // TODO: 비동기 우선순위 파악용 만들 것 -> 숫자가 가장 큰 index 가 존재할 경우 작은 index 는 무시
     // static #_next_index = 0;
@@ -456,17 +680,20 @@ export class Elice extends EliceNode {
         else {
             const el_child = new EliceText(child);
 
-            this.#__settingChild__Dynamic__Array__EliceChild(el_child);
+            this.#__settingChild__Dynamic__Array__EliceChild(el_child, arr.length);
 
             arr.push(el_child);
         }
     }
     /**
      * @param {EliceChild} child
+     * @param {number} children_index 
      */
-    #__settingChild__Dynamic__Array__EliceChild(child) {
+    #__settingChild__Dynamic__Array__EliceChild(child, children_index) {
         child.child_index = this.children.length;
         child.__dynamic_child_index = this.__dynamicChildren.length;
+
+        child.children_index = children_index;
 
         child.parent = this;
         if (this.__last_child) {
@@ -489,7 +716,7 @@ export class Elice extends EliceNode {
             if (child.isHidden())
                 return false;
 
-            elice.#__settingChild__Dynamic__Array__EliceChild(/** @type {EliceChild} */(child));
+            elice.#__settingChild__Dynamic__Array__EliceChild(/** @type {EliceChild} */(child), arr.length);
             arr.push(child);
             return false;
         }
@@ -526,7 +753,7 @@ export class Elice extends EliceNode {
 
                 else return;
 
-                elice.#__settingChild__Dynamic__Array__EliceChild(el_child);
+                elice.#__settingChild__Dynamic__Array__EliceChild(el_child, arr.length);
                 arr.push(el_child);
             }
         }
@@ -552,7 +779,7 @@ export class Elice extends EliceNode {
      * @param {HTMLElement | Element | DocumentFragment} [renderTarget=document.body] 
      * @returns {void}
      */
-    render(renderTarget = document.body) {
+    render(renderTarget = document.body, _storing = true) {
         const tag_v = this.tag.getValue();
 
         if (!tag_v) return;
@@ -566,11 +793,11 @@ export class Elice extends EliceNode {
             if (child) {
                 if (Array.isArray(child)) {
                     for (let j = 0; j < child.length; j++) {
-                        child[j].render(fragment);
+                        child[j].render(fragment, false);
                     }
                 }
                 else {
-                    child.render(fragment);
+                    child.render(fragment, false);
                 }
             }
         }
@@ -584,7 +811,19 @@ export class Elice extends EliceNode {
 
             connected_node.appendChild(fragment);
             renderTarget.appendChild(connected_node);
+
+            if (_storing)
+                /* @ts-ignore */
+                this.__rendered_target = renderTarget;
         }
+    }
+
+
+
+
+
+    reload() {
+
     }
 
 
@@ -718,6 +957,7 @@ export class Elice extends EliceNode {
         this.connected_node = undefined;
 
         this.parent
+            = this.__rendered_target
             = this.prev
             = this.next
             = undefined;
@@ -827,6 +1067,8 @@ export class Elice extends EliceNode {
 
 export class EliceText extends EliceNode {
 
+    __type = EliceType.EliceText;
+
     /** @type {ElAttribute} */
     content;
 
@@ -850,7 +1092,7 @@ export class EliceText extends EliceNode {
     /**
      * @param {HTMLElement | Element | DocumentFragment} renderTarget 
      */
-    render(renderTarget) {
+    render(renderTarget, _storing) {
         const content_v = this.content.getValue();
 
         if (content_v === undefined || content_v === null)
@@ -859,6 +1101,10 @@ export class EliceText extends EliceNode {
         this.connected_node = document.createTextNode(content_v);
 
         renderTarget.appendChild(this.connected_node);
+
+        if (_storing)
+            /* @ts-ignore */
+            this.__rendered_target = renderTarget;
     }
 
     redrawing() {
@@ -902,6 +1148,7 @@ export class EliceText extends EliceNode {
 
         this.connected_node
             = this.parent
+            = this.__rendered_target
             = this.prev
             = this.next
             = undefined;
@@ -917,6 +1164,8 @@ export class EliceText extends EliceNode {
 
 
 export class EliceComment extends EliceNode {
+
+    __type = EliceType.EliceComment;
 
     /** @type {ElAttribute} */
     content;
@@ -941,7 +1190,7 @@ export class EliceComment extends EliceNode {
     /**
      * @param {HTMLElement | Element | DocumentFragment} renderTarget 
      */
-    render(renderTarget) {
+    render(renderTarget, _storing) {
         const content_v = this.content.getValue();
 
         if (content_v === undefined || content_v === null)
@@ -950,6 +1199,10 @@ export class EliceComment extends EliceNode {
         this.connected_node = document.createComment(content_v);
 
         renderTarget.appendChild(this.connected_node);
+
+        if (_storing)
+            /* @ts-ignore */
+            this.__rendered_target = renderTarget;
     }
 
     redrawing() {
@@ -993,6 +1246,7 @@ export class EliceComment extends EliceNode {
 
         this.connected_node
             = this.parent
+            = this.__rendered_target
             = this.prev
             = this.next
             = undefined;
