@@ -8,7 +8,7 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 /**
  * @enum {number}
  */
-const EliceType = {
+export const EliceType = {
     EliceNode: -1,
     Elice: 1,
     EliceText: 2,
