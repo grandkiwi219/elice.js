@@ -919,7 +919,9 @@ export class Elice extends EliceNode {
 
 
     show() {
-        if (this.tag.getValue() === undefined) return;
+        const val = this.tag.getValue();
+
+        if (val === undefined || val === null) return;
 
         super.show();
     }
@@ -1211,7 +1213,9 @@ export class EliceText extends EliceNode {
     reload() {}
 
     show() {
-        if (this.content.getValue() === undefined) return;
+        const val = this.content.getValue();
+
+        if (val === undefined || val === null) return;
 
         super.show();
     }
@@ -1317,7 +1321,9 @@ export class EliceComment extends EliceNode {
     }
 
     show() {
-        if (this.content.getValue() === undefined) return;
+        const val = this.content.getValue();
+
+        if (val === undefined || val === null) return;
 
         super.show();
     }
