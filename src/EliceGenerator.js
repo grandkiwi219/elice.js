@@ -2,7 +2,7 @@
 /**
  * @template G generator
  */
-export class ElGenerator {
+export class EliceGenerator {
 
     /**
      * @type {G | undefined}

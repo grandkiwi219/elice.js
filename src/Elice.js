@@ -1,5 +1,5 @@
 import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty.js";
-import { ElReactor } from "./ElReactor.js";
+import { EliceReactor } from "./EliceReactor.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 
@@ -381,10 +381,10 @@ export class Elice extends EliceNode {
     isMounted = false;
     isUnmounted = false;
 
-    __mountReactor = new ElReactor(() => {
+    __mountReactor = new EliceReactor(() => {
         
     });
-    __unmountReactor = new ElReactor(() => {
+    __unmountReactor = new EliceReactor(() => {
 
     });
 
@@ -423,7 +423,7 @@ export class Elice extends EliceNode {
 
 
     /**
-     * @param {ElTagValue | (() => ElTagValue)} tag 
+     * @param {EliceTagValue | EliceTagGenerator} tag 
      * @param {ElAttributes} attributes
      */
     constructor(tag, attributes = {}) {
@@ -915,7 +915,14 @@ export class Elice extends EliceNode {
 
 
     reload() {
+        if (this.tag.updateValue()) {
 
+            // 교체 작업
+
+            return;
+        }
+        
+        // 덮어쓰기 작업
     }
 
 
@@ -924,7 +931,7 @@ export class Elice extends EliceNode {
 
     redrawing() {
         if (this.isHidden()) return;
- 
+
         this.#drawing();
     }
     #drawing() {

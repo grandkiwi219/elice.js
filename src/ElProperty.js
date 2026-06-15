@@ -1,11 +1,11 @@
-import { ElGenerator } from "./ElGenerator.js";
+import { EliceGenerator } from "./EliceGenerator.js";
 
 /**
  * @template V value
  * @template G generator
- * @extends {ElGenerator<G>}
+ * @extends {EliceGenerator<G>}
  */
-export class ElProperty extends ElGenerator {
+export class ElProperty extends EliceGenerator {
 
     /**
      * @protected
@@ -84,13 +84,13 @@ export class ElProperty extends ElGenerator {
 
 
 /** 
- * @extends {ElProperty<any, ElGeneratorItem<any>>}
+ * @extends {ElProperty<any, EliceGeneratorItem<any>>}
  */
 export class ElAttribute extends ElProperty {
 
     /**
      * @param {any} [value] 
-     * @param {ElGeneratorItem<any>} [generator] 
+     * @param {EliceGeneratorItem<any>} [generator] 
      */
     constructor(value, generator) {
         super(value, generator);
@@ -102,16 +102,16 @@ export class ElAttribute extends ElProperty {
 import { convertToCSSStyleProperties, convertToKebabCase, isServer } from "./utils/index.js";
 
 /**
- * @extends {ElProperty<ElCSSStyleProperties, ElStyleGenerator>}
+ * @extends {ElProperty<EliceCSSStyleProperties, EliceStyleGenerator>}
  */
 export class ElStyle extends ElProperty {
 
-    /** @type {ElInitStyleValue | CSSStyleProperties} */
+    /** @type {EliceInitStyleValue | CSSStyleProperties} */
     #init_style = undefined;
 
     /**
-     * @param {ElStyleValue} [value] 
-     * @param {ElStyleGenerator} [generator] 
+     * @param {EliceStyleValue} [value] 
+     * @param {EliceStyleGenerator} [generator] 
      */
     constructor(value, generator) {
         super(undefined, generator);
@@ -120,7 +120,7 @@ export class ElStyle extends ElProperty {
     }
 
     /**
-     * @param {ElInitStyleValue | CSSStyleProperties} [style]
+     * @param {EliceInitStyleValue | CSSStyleProperties} [style]
      */
     initStyle(style = undefined) {
         this.#init_style = style;
@@ -157,7 +157,7 @@ export class ElStyle extends ElProperty {
     }
 
     /**
-     * @param {ElStyleValue} [new_value]
+     * @param {EliceStyleValue} [new_value]
      * @returns {boolean}
      */
     setValue(new_value = undefined) {
@@ -207,18 +207,18 @@ export class ElStyle extends ElProperty {
 
 
 /**
- * @extends {ElProperty<ElClassValue, ElClassGenerator>}
+ * @extends {ElProperty<EliceClassValue, EliceClassGenerator>}
  */
 export class ElClass extends ElProperty {
 
-    /** @type {ElInitClassValue} */
+    /** @type {EliceInitClassValue} */
     #init_class = undefined;
     /** @type {string} */
     #str_value = "";
 
     /**
-     * @param {ElClassValue | string} [value] 
-     * @param {ElClassGenerator} [generator] 
+     * @param {EliceClassValue | string} [value] 
+     * @param {EliceClassGenerator} [generator] 
      */
     constructor(value, generator) {
         super(undefined, generator);
@@ -227,7 +227,7 @@ export class ElClass extends ElProperty {
     }
 
     /**
-     * @param {ElInitClassValue} [classList]
+     * @param {EliceInitClassValue} [classList]
      */
     initClass(classList = undefined) {
         this.#init_class = classList;
@@ -241,7 +241,7 @@ export class ElClass extends ElProperty {
     }
 
     /**
-     * @param {ElClassValue | string} [new_value]
+     * @param {EliceClassValue | string} [new_value]
      */
     setValue(new_value = undefined) {
         if (typeof new_value === "string") {
@@ -279,7 +279,7 @@ export class ElClass extends ElProperty {
     }
 
     /**
-     * @param {ElClassValue} value 
+     * @param {EliceClassValue} value 
      */
     #filterArrayValue(value) {
         this._value = value;
@@ -310,16 +310,16 @@ export class ElClass extends ElProperty {
 import { checkValidURL } from "./utils/index.js";
 
 /**
- * @extends {ElProperty<ElXmlNSValue, ElXmlNSGenerator>}
+ * @extends {ElProperty<EliceXmlNSValue, EliceXmlNSGenerator>}
  */
 export class ElXmlNS extends ElProperty {
 
-    /** @type {ElXmlNamespaceURI | undefined} */
+    /** @type {EliceXmlNamespaceURI | undefined} */
     #URI = undefined;
 
     /**
-     * @param {ElXmlNSValue} [value] 
-     * @param {ElXmlNSGenerator} [generator] 
+     * @param {EliceXmlNSValue} [value] 
+     * @param {EliceXmlNSGenerator} [generator] 
      */
     constructor(value, generator) {
         super(value, generator);
@@ -328,7 +328,7 @@ export class ElXmlNS extends ElProperty {
     }
 
     /**
-     * @param {ElXmlNSValue} [new_value] 
+     * @param {EliceXmlNSValue} [new_value] 
      */
     setValue(new_value = undefined) {
         switch (new_value) {
@@ -381,7 +381,7 @@ export class ElXmlNS extends ElProperty {
     }
 
     /**
-     * @returns {ElXmlNamespaceURI | undefined} 
+     * @returns {EliceXmlNamespaceURI | undefined} 
      */
     getURI() {
         return this.#URI;
@@ -396,13 +396,13 @@ export class ElXmlNS extends ElProperty {
 
 
 /**
- * @extends {ElProperty<ElTagValue, ElTagGenerator>}
+ * @extends {ElProperty<EliceTagValue, EliceTagGenerator>}
  */
 export class ElTag extends ElProperty {
 
     /**
-     * @param {ElTagValue} [value] 
-     * @param {ElTagGenerator} [generator] 
+     * @param {EliceTagValue} [value] 
+     * @param {EliceTagGenerator} [generator] 
      */
     constructor(value, generator) {
         super(value, generator);
@@ -411,10 +411,10 @@ export class ElTag extends ElProperty {
 
     /**
      * @param {string} tag 
-     * @returns {ElXmlNSValue | undefined}
+     * @returns {EliceXmlNSValue | undefined}
      */
     static __decideXmlNS(tag) {
-        /** @type {ElXmlNSValue | undefined} */
+        /** @type {EliceXmlNSValue | undefined} */
         let tmp_xmlns = undefined;
 
         switch (tag) {
@@ -427,7 +427,7 @@ export class ElTag extends ElProperty {
     }
 
     /** 
-     * @type {(tag: ElTagValue, __tag_is_HTMLElement: boolean, xmlns?: ElXmlNamespaceURI) => HTMLElement | Element | undefined}
+     * @type {(tag: EliceTagValue, __tag_is_HTMLElement: boolean, xmlns?: EliceXmlNamespaceURI) => HTMLElement | Element | undefined}
      */
     static __generateElement(tag, __tag_is_HTMLElement, xmlns) {
 

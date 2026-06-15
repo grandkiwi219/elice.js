@@ -45,40 +45,32 @@ declare global {
     /**
      * more information is {@link https://www.w3schools.com/xml/xml_namespaces.asp here}
      */
-    type ElXmlNamespaceURI = string & {};
+    type EliceXmlNamespaceURI = string & {};
 
-    interface ElCSSStyleProperties extends CSS.Properties<string> {}
+    interface EliceCSSStyleProperties extends CSS.Properties<string> {}
 
 
     // El Generator
 
-    type ElGeneratorItem<T> = () => T;
+    type EliceGeneratorItem<T> = () => T;
 
 
     // El Property
 
-    type ElStyleValue = ElCSSStyleProperties | string;
-    type ElInitStyleValue = ElCSSStyleProperties | undefined;
+    type EliceStyleValue = EliceCSSStyleProperties | string;
+    type EliceInitStyleValue = EliceCSSStyleProperties | undefined;
     /** If the current environment is a browser and the target is an HTMLElement, 'init_style' exists. */
-    type ElStyleGenerator = (init_style: ElInitStyleValue) => ElStyleValue | undefined;
+    type EliceStyleGenerator = (init_style: EliceInitStyleValue) => EliceStyleValue | undefined;
 
-    type ElClassValue = string[];
-    type ElInitClassValue = DOMTokenList | undefined;
+    type EliceClassValue = string[];
+    type EliceInitClassValue = DOMTokenList | undefined;
     /** If the current environment is a browser and the target is an HTMLElement, 'init_class' exists. */
-    type ElClassGenerator = (init_class: ElInitClassValue) => ElClassValue | string | undefined;
+    type EliceClassGenerator = (init_class: EliceInitClassValue) => EliceClassValue | string | undefined;
 
-    type ElXmlNSValue = 'MathML' | 'HTML' | 'SVG' | ElXmlNamespaceURI;
-    type ElXmlNSGenerator = ElGeneratorItem<ElXmlNSValue>;
+    type EliceXmlNSValue = 'MathML' | 'HTML' | 'SVG' | EliceXmlNamespaceURI;
+    type EliceXmlNSGenerator = EliceGeneratorItem<EliceXmlNSValue>;
 
-    type ElTagValue = string | HTMLElement | Element | undefined;
-    type ElTagGenerator = ElGeneratorItem<ElTagValue>;
-
-    type ElLiveElementValue = HTMLElement;
-    type ElLiveElementGenerator = ElGeneratorItem<ElLiveElementValue>;
-
-
-    // El Node
-
-    type ElNodeType = "element" | "text" | "comment";
+    type EliceTagValue = string | HTMLElement | Element | undefined;
+    type EliceTagGenerator = EliceGeneratorItem<EliceTagValue>;
 
 }

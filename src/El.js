@@ -2,7 +2,7 @@ import { Elice, EliceComment, EliceText } from "./Elice.js";
 
 
 /**
- * @param {ElTagValue | (() => ElTagValue)} [tag=undefined] 
+ * @param {EliceTagValue | EliceTagGenerator} [tag=undefined] 
  * @param {ElAttributes} [attributes={}] 
  * @returns {El}
  */

@@ -1,7 +1,7 @@
 /**
  * @template {(...args: any[]) => any} T
  */
-export class ElReactor {
+export class EliceReactor {
 
     /** @type {T} */
     #handler;

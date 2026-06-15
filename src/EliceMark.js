@@ -2,7 +2,7 @@
 /**
  * @template [I=boolean] initial mark type
  */
-export class ElMark {
+export class EliceMark {
 
     /** @type {I} */
     #mark;
