@@ -55,7 +55,7 @@ export class EliceNode {
 
 
     /** @returns {boolean} */
-    isHidden() { return false; }
+    isHidden() { return true; }
 
     /**
      * @param {HTMLElement | Element | DocumentFragment} [renderTarget] 
@@ -79,7 +79,11 @@ export class EliceNode {
 
     //      ㄴ> 각 노드마다 override 해서 super.show() 앞에서 tag value 혹은 content value 확인할 것
     show() {
-        if (this.connected_node || !this.__visible_cached_node) return;
+        if (
+            this.connected_node 
+            || !this.__visible_cached_node
+            || this.isHidden()
+        ) return;
 
         this.connected_node = this.__visible_cached_node;
         this.__visible_cached_node = undefined;
@@ -918,18 +922,6 @@ export class Elice extends EliceNode {
 
 
 
-    show() {
-        const val = this.tag.getValue();
-
-        if (val === undefined || val === null) return;
-
-        super.show();
-    }
-
-
-
-
-
     redrawing() {
         if (this.isHidden()) return;
  
@@ -1210,14 +1202,8 @@ export class EliceText extends EliceNode {
             this.__rendered_target = renderTarget;
     }
 
-    reload() {}
+    reload() {
 
-    show() {
-        const val = this.content.getValue();
-
-        if (val === undefined || val === null) return;
-
-        super.show();
     }
 
     redrawing() {
@@ -1318,14 +1304,6 @@ export class EliceComment extends EliceNode {
 
     reload() {
 
-    }
-
-    show() {
-        const val = this.content.getValue();
-
-        if (val === undefined || val === null) return;
-
-        super.show();
     }
 
     /**
