@@ -248,6 +248,7 @@ export class EliceNode {
             = undefined;
 
         this.child_index
+            = this.children_index
             = this.__dynamic_child_index
             = -1;
     }
