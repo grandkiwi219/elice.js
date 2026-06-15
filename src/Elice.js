@@ -3,7 +3,7 @@ import { EliceReactor } from "./EliceReactor.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 
-// TODO: undefined attribute -> remove, null attribute -> remain, non-value att
+// NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
 
 // TODO: 자식이 부모의 xmlns 따라가게 하기
 
