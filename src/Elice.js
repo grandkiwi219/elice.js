@@ -5,6 +5,8 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 // TODO: undefined attribute -> remove, null attribute -> remain, non-value att
 
+// TODO: 자식이 부모의 xmlns 따라가게 하기
+
 /**
  * @enum {number}
  */
@@ -18,7 +20,6 @@ export const EliceType = {
 export class EliceNode {
 
     /**
-     * @protected
      * @type {EliceType}
      */
     __type = EliceType.EliceNode;
@@ -45,8 +46,10 @@ export class EliceNode {
     next = undefined;
 
 
-    /** @type {Node | undefined} */
+    /** @type {AllowedNode | undefined} */
     connected_node = undefined;
+    /** @type {AllowedNode | undefined} */
+    __visible_cached_node = undefined;
     /** @type {HTMLElement | Element | undefined} */
     __rendered_target = undefined;
 
@@ -63,6 +66,54 @@ export class EliceNode {
 
     reload() {}
 
+    // show, hide 는 reappend, rehide 와는 다르게 좀 더 무거운 작업을 도맡을 것
+    // -> __visible_cached_node 변수 생성하고 여기서 저장되어 있고 connected_node 가 undefined 일 때 동작하기
+    //      -> 만약 그렇지 않으면 __visible_cached_node 를 undefined 로 만든 후 connected_node 를 사용할 것
+
+    //      -> 그니까 show 일 땐, connected_node 가 있으면 작업 리턴, 없으면 __visible_cached_node 확인 
+    //         그래도 없다면, 리턴
+    //          -> 근데 문제는 __visible_cached_node 가 있을 때, tag.getValue() === undefined 이면 리턴 하면서 __visible_cached_node = undefined
+
+    //      -> hide 일 땐, connected_node 가 undefined 일 때 리턴, 그렇지 않으면 __visible_cached_node 에다가 저장 후 connected_node = undefined
+    //                                                              -> 덮어씌우기 동작
+
+    //      ㄴ> 각 노드마다 override 해서 super.show() 앞에서 tag value 혹은 content value 확인할 것
+    show() {
+        if (this.connected_node || !this.__visible_cached_node) return;
+
+        this.connected_node = this.__visible_cached_node;
+        this.__visible_cached_node = undefined;
+
+        if (this.parent) {
+            this.#reappend();
+        }
+        else if (this.__rendered_target) {
+            this.__rendered_target.appendChild(this.connected_node);
+        }
+        else {
+            this.cleanup();
+            throw new Error('This object was not rendered');
+        }
+    }
+
+    hide() {
+        if (!this.connected_node) return;
+
+        if (this.parent) {
+            this.#rehide();
+        }
+        else if (this.__rendered_target) {
+            this.connected_node.remove();
+        }
+        else {
+            this.cleanup();
+            throw new Error('This object was not rendered');
+        }
+
+        this.__visible_cached_node = this.connected_node;
+        this.connected_node = undefined;
+    }
+
     /** 
      * connected_node 가 존재할 때, 자기자신을 tag 가 undefined 일 경우일 때 사용하여,
      * 다시 할당
@@ -72,7 +123,7 @@ export class EliceNode {
      * - __rendered_target 이 존재
      * - parent 의 자식들 중 - reload 과정에서 isHidden 으로 결정난 자식들은 스스로 prev와 next 를 정리했음을 상정
      */
-    reappend() {
+    #reappend() {
         // 이미 각 노드가 reload 시 prev, next 를 정리했음을 상정
         // -> this.prev 가 없다면 child_index + @ 
         // -> !isHidden() 인 노드를 prev 로 받아들일 것
@@ -99,12 +150,25 @@ export class EliceNode {
             prev.next = /** @type {EliceChild} */(/** @type {unknown} */(this));
 
             if (this.next) {
-                /** @type {Element} */
-                (parent.connected_node)
-                    .insertBefore(
-                        /** @type {Element} */(this.connected_node),
-                        /** @type {Node} */(this.next.connected_node)
-                    );
+                if (/** @type {AllowedNode} */(this.next.connected_node).isConnected) {
+                    /** @type {Element} */
+                    (parent.connected_node)
+                        .insertBefore(
+                            /** @type {Element} */(this.connected_node),
+                            /** @type {AllowedNode} */(this.next.connected_node)
+                        );
+                }
+                else if (/** @type {AllowedNode} */(prev.connected_node).isConnected) {
+                    /** @type {AllowedNode} */
+                    (prev.connected_node).after(/** @type {Element} */(this.connected_node));
+                }
+                else {
+                    // elice.js 메소드 사용을 방해한 것을 확인
+
+                    /** @type {Element} */
+                    (parent.connected_node)
+                        .appendChild(/** @type {Element} */(this.connected_node));
+                }
             }
             else {
                 /** @type {Element} */
@@ -137,7 +201,7 @@ export class EliceNode {
      * reappend 와는 반대되는 개념으로,
      * 제거 후 prev 와 next 까지 범위를 정리
      */
-    rehide() {
+    #rehide() {
         /** @type {HTMLElement} */(this.connected_node).remove();
 
         // this.prev 사이까지는 this.prev 를 가리키고 this.next 에는 관심이 없다.
@@ -170,9 +234,21 @@ export class EliceNode {
     toHtml() { return ''; }
 
     /** @returns {void} */
-    cleanup() {}
+    cleanup() {
+        this.connected_node
+            = this.__visible_cached_node
+            = this.__rendered_target
+            = this.parent
+            = this.prev
+            = this.next
+            = undefined;
 
-        /**
+        this.child_index
+            = this.__dynamic_child_index
+            = -1;
+    }
+
+    /**
      * until_index 까지 모든 EliceChildren 에 대해 변경
      * @param {EliceNode} elice 
      * @param {EliceChild | undefined} prev_target #.prev = prev_target
@@ -819,7 +895,7 @@ export class Elice extends EliceNode {
         const connected_node = this.connected_node;
 
         if (connected_node) {
-            this.redrawing();
+            this.#drawing();
 
             connected_node.appendChild(fragment);
             renderTarget.appendChild(connected_node);
@@ -842,7 +918,22 @@ export class Elice extends EliceNode {
 
 
 
+    show() {
+        if (this.tag.getValue() === undefined) return;
+
+        super.show();
+    }
+
+
+
+
+
     redrawing() {
+        if (this.isHidden()) return;
+ 
+        this.#drawing();
+    }
+    #drawing() {
 
         const connected_node = /** @type { HTMLElement | Element} */(this.connected_node);
 
@@ -864,8 +955,15 @@ export class Elice extends EliceNode {
 
             const att_v = att.value.getValue();
 
-            if (att_v === undefined || att_v === null || Number.isNaN(att_v))
+            if (att_v === undefined) {
+                connected_node.removeAttribute(att.key);
                 continue;
+            }
+
+            if (att_v === null) {
+                connected_node.setAttribute(att.key, '');
+                continue;
+            }
 
             connected_node.setAttribute(att.key, att_v);
         }
@@ -921,7 +1019,7 @@ export class Elice extends EliceNode {
         for (let i = 0; i < this.attributes.length; i++) {
             const val = this.attributes[i].value.getValue();
 
-            if (val !== undefined && val !== null && !Number.isNaN(val))
+            if (val !== undefined && val !== null)
                 attributes += ' ' + this.attributes[i].key + '="' + val + '"';
         }
 
@@ -966,17 +1064,8 @@ export class Elice extends EliceNode {
     cleanup(remove_node = this.connected_node) {
         if (remove_node && isClient)
             /** @type {HTMLElement} */(this.connected_node).remove();
-        this.connected_node = undefined;
 
-        this.parent
-            = this.__rendered_target
-            = this.prev
-            = this.next
-            = undefined;
-
-        this.child_index
-            = this.__dynamic_child_index
-            = -1;
+        super.cleanup();
 
         this.isUnmounted = true;
 
@@ -1119,7 +1208,17 @@ export class EliceText extends EliceNode {
             this.__rendered_target = renderTarget;
     }
 
+    reload() {}
+
+    show() {
+        if (this.content.getValue() === undefined) return;
+
+        super.show();
+    }
+
     redrawing() {
+        if (this.isHidden()) return;
+
         /** @type {Text} */(this.connected_node).textContent = this.content.getValue();
     }
 
@@ -1149,25 +1248,15 @@ export class EliceText extends EliceNode {
         };
 
     /**
-     * @param {boolean | HTMLElement | Element | Node | undefined} [remove_node] remove this child
+     * @param {boolean | AllowedNode | undefined} [remove_node] remove this child
      */
     cleanup(remove_node = this.connected_node) {
         if (remove_node && isClient)
             /** @type {Text} */(this.connected_node).remove();
-        this.connected_node = undefined;
 
         this.content.cleanup(); 
 
-        this.connected_node
-            = this.parent
-            = this.__rendered_target
-            = this.prev
-            = this.next
-            = undefined;
-
-        this.child_index
-            = this.__dynamic_child_index
-            = -1;
+        super.cleanup();
     }
 }
 
@@ -1218,7 +1307,19 @@ export class EliceComment extends EliceNode {
     }
 
     redrawing() {
+        if (this.isHidden()) return;
+
         /** @type {Comment} */(this.connected_node).textContent = this.content.getValue();
+    }
+
+    reload() {
+
+    }
+
+    show() {
+        if (this.content.getValue() === undefined) return;
+
+        super.show();
     }
 
     /**
@@ -1247,24 +1348,14 @@ export class EliceComment extends EliceNode {
         };
 
     /**
-     * @param {boolean | HTMLElement | Element | Node | undefined} [remove_node] remove this child
+     * @param {boolean | AllowedNode | undefined} [remove_node] remove this child
      */
     cleanup(remove_node = this.connected_node) {
         if (remove_node && isClient)
             /** @type {Comment} */(this.connected_node).remove();
-        this.connected_node = undefined;
 
         this.content.cleanup(); 
 
-        this.connected_node
-            = this.parent
-            = this.__rendered_target
-            = this.prev
-            = this.next
-            = undefined;
-
-        this.child_index
-            = this.__dynamic_child_index
-            = -1;
+        super.cleanup();
     }
 }

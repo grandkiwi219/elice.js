@@ -37,6 +37,8 @@ declare global {
     type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | ElContent | EliceChild | AllowedEliceType;
     type AllowedDynamicEliceChild = () => AllowedEliceChild;
 
+    type AllowedNode = HTMLElement | Element | Text | Comment;
+
 
     // HTML attribute
     
