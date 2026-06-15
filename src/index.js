@@ -3,7 +3,7 @@ export * from "./El.js";
 export * from "./Elice.js";
 
 export * from "./EliceGenerator.js";
-export * from "./ElProperty.js";
+export * from "./EliceProperty.js";
 export * from "./EliceEvent.js";
 
 export * from "./EliceState.js";

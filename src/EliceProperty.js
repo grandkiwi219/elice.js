@@ -5,7 +5,7 @@ import { EliceGenerator } from "./EliceGenerator.js";
  * @template G generator
  * @extends {EliceGenerator<G>}
  */
-export class ElProperty extends EliceGenerator {
+export class EliceProperty extends EliceGenerator {
 
     /**
      * @protected
@@ -62,7 +62,7 @@ export class ElProperty extends EliceGenerator {
 
 
     /**
-     * @template {ElProperty} E
+     * @template {EliceProperty} E
      * @param {*} value 
      * @param {new (val: any, fn?: function(): any) => E} ElProp 
      * @returns {E}
@@ -84,9 +84,9 @@ export class ElProperty extends EliceGenerator {
 
 
 /** 
- * @extends {ElProperty<any, EliceGeneratorItem<any>>}
+ * @extends {EliceProperty<any, EliceGeneratorItem<any>>}
  */
-export class ElAttribute extends ElProperty {
+export class EliceAttribute extends EliceProperty {
 
     /**
      * @param {any} [value] 
@@ -102,9 +102,9 @@ export class ElAttribute extends ElProperty {
 import { convertToCSSStyleProperties, convertToKebabCase, isServer } from "./utils/index.js";
 
 /**
- * @extends {ElProperty<EliceCSSStyleProperties, EliceStyleGenerator>}
+ * @extends {EliceProperty<EliceCSSStyleProperties, EliceStyleGenerator>}
  */
-export class ElStyle extends ElProperty {
+export class EliceStyle extends EliceProperty {
 
     /** @type {EliceInitStyleValue | CSSStyleProperties} */
     #init_style = undefined;
@@ -207,9 +207,9 @@ export class ElStyle extends ElProperty {
 
 
 /**
- * @extends {ElProperty<EliceClassValue, EliceClassGenerator>}
+ * @extends {EliceProperty<EliceClassValue, EliceClassGenerator>}
  */
-export class ElClass extends ElProperty {
+export class EliceClass extends EliceProperty {
 
     /** @type {EliceInitClassValue} */
     #init_class = undefined;
@@ -310,9 +310,9 @@ export class ElClass extends ElProperty {
 import { checkValidURL } from "./utils/index.js";
 
 /**
- * @extends {ElProperty<EliceXmlNSValue, EliceXmlNSGenerator>}
+ * @extends {EliceProperty<EliceXmlNSValue, EliceXmlNSGenerator>}
  */
-export class ElXmlNS extends ElProperty {
+export class EliceXmlNS extends EliceProperty {
 
     /** @type {EliceXmlNamespaceURI | undefined} */
     #URI = undefined;
@@ -396,9 +396,9 @@ export class ElXmlNS extends ElProperty {
 
 
 /**
- * @extends {ElProperty<EliceTagValue, EliceTagGenerator>}
+ * @extends {EliceProperty<EliceTagValue, EliceTagGenerator>}
  */
-export class ElTag extends ElProperty {
+export class EliceTag extends EliceProperty {
 
     /**
      * @param {EliceTagValue} [value] 

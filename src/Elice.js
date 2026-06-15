@@ -1,4 +1,4 @@
-import { ElAttribute, ElClass, ElProperty, ElStyle, ElTag, ElXmlNS } from "./ElProperty.js";
+import { EliceAttribute, EliceClass, EliceProperty, EliceStyle, EliceTag, EliceXmlNS } from "./EliceProperty.js";
 import { EliceReactor } from "./EliceReactor.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
@@ -395,17 +395,17 @@ export class Elice extends EliceNode {
 
 
 
-    /** @type {ElTag} */
+    /** @type {EliceTag} */
     tag;
     __tag_is_HTMLElement = false;
-    /** @type {ElXmlNS} */
+    /** @type {EliceXmlNS} */
     xmlns;
-    /** @type {ElStyle} */
+    /** @type {EliceStyle} */
     style;
-    /** @type {ElClass} */
+    /** @type {EliceClass} */
     className;
 
-    /** @type {{ key: string, value: ElAttribute }[]} */
+    /** @type {{ key: string, value: EliceAttribute }[]} */
     attributes = [];
 
 
@@ -424,7 +424,7 @@ export class Elice extends EliceNode {
 
     /**
      * @param {EliceTagValue | EliceTagGenerator} tag 
-     * @param {ElAttributes} attributes
+     * @param {EliceAttributes} attributes
      */
     constructor(tag, attributes = {}) {
         super();
@@ -443,18 +443,18 @@ export class Elice extends EliceNode {
 
 
 
-        this.tag = ElProperty.__bindInitValue(tag, ElTag);
+        this.tag = EliceProperty.__bindInitValue(tag, EliceTag);
 
-        this.xmlns = ElProperty.__bindInitValue(xmlns, ElXmlNS);
+        this.xmlns = EliceProperty.__bindInitValue(xmlns, EliceXmlNS);
         this.#__setXmlNSAboutTag();
 
-        this.style = ElProperty.__bindInitValue(style, ElStyle);
-        this.className = ElProperty.__bindInitValue(className, ElClass);
+        this.style = EliceProperty.__bindInitValue(style, EliceStyle);
+        this.className = EliceProperty.__bindInitValue(className, EliceClass);
 
         for (const att in _attributes) {
             this.attributes.push({ 
                 key: att,
-                value: ElProperty.__bindInitValue(_attributes[att], ElAttribute)
+                value: EliceProperty.__bindInitValue(_attributes[att], EliceAttribute)
             });
         }
 
@@ -894,7 +894,7 @@ export class Elice extends EliceNode {
             }
         }
 
-        this.connected_node = ElTag.__generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
+        this.connected_node = EliceTag.__generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
 
         const connected_node = this.connected_node;
 
@@ -1116,7 +1116,7 @@ export class Elice extends EliceNode {
         switch (typeof tag_v) {
             case "string": {
                 this.__tag_is_HTMLElement = false;
-                tmp_xmlns = ElTag.__decideXmlNS(tag_v);
+                tmp_xmlns = EliceTag.__decideXmlNS(tag_v);
                 break;
             }
 
@@ -1171,7 +1171,7 @@ export class EliceText extends EliceNode {
 
     __type = EliceType.EliceText;
 
-    /** @type {ElAttribute} */
+    /** @type {EliceAttribute} */
     content;
 
     /** @type {Text | undefined} */
@@ -1182,7 +1182,7 @@ export class EliceText extends EliceNode {
      */
     constructor(content) {
         super();
-        this.content = ElProperty.__bindInitValue(content, ElAttribute);
+        this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
     }
 
     isHidden() {
@@ -1265,7 +1265,7 @@ export class EliceComment extends EliceNode {
 
     __type = EliceType.EliceComment;
 
-    /** @type {ElAttribute} */
+    /** @type {EliceAttribute} */
     content;
 
     /** @type {Comment | undefined} */
@@ -1276,7 +1276,7 @@ export class EliceComment extends EliceNode {
      */
     constructor(content) {
         super();
-        this.content = ElProperty.__bindInitValue(content, ElAttribute);
+        this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
     }
 
     isHidden() {

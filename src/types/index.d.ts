@@ -17,10 +17,10 @@ declare global {
         readonly node: Node | undefined;
     }
 
-    interface ElAttributes extends Record<string, any> {
-        xmlns?: ElXmlNSValue | (() => ElXmlNSValue);
-        style?: ElStyleValue | (() => ElStyleValue);
-        className?: ElClassValue | (() => ElClassValue);
+    interface EliceAttributes extends Record<string, any> {
+        xmlns?: EliceXmlNSValue | EliceXmlNSGenerator;
+        style?: EliceStyleValue | EliceStyleGenerator;
+        className?: EliceClassValue | EliceClassGenerator;
         // on?: ;
         // ref?: ;
         // states?: ;
