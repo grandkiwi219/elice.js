@@ -7,6 +7,8 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 // TODO: 자식이 부모의 xmlns 따라가게 하기
 
+// TODO: Elice -> toHtml -> isServer -> if HTMLElement -> outerHTML? 수정해야 할 수 있음
+
 /**
  * @enum {number}
  */
