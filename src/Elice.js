@@ -25,6 +25,11 @@ export class EliceNode {
      * @type {EliceType}
      */
     __type = EliceType.EliceNode;
+    
+
+    isMounted = false;
+    isUnmounted = false;
+
 
     /**
      * child index by parent
@@ -126,7 +131,6 @@ export class EliceNode {
      * - children 이 모두 적용되었을 것을 상정하고 append
      * 
      * - parent 가 존재
-     * - __rendered_target 이 존재
      * - parent 의 자식들 중 - reload 과정에서 isHidden 으로 결정난 자식들은 스스로 prev와 next 를 정리했음을 상정
      */
     #reappend() {
@@ -253,6 +257,8 @@ export class EliceNode {
             = this.children_index
             = this.__dynamic_child_index
             = -1;
+
+        this.isUnmounted = true;
     }
 
     /**
@@ -370,26 +376,7 @@ export class EliceNode {
 
 export class Elice extends EliceNode {
 
-
-
     __type = EliceType.Elice;
-
-    // TODO: 비동기 우선순위 파악용 만들 것 -> 숫자가 가장 큰 index 가 존재할 경우 작은 index 는 무시
-    // static #_next_index = 0;
-
-    // index = -1;
-
-
-
-    isMounted = false;
-    isUnmounted = false;
-
-    __mountReactor = new EliceReactor(() => {
-        
-    });
-    __unmountReactor = new EliceReactor(() => {
-
-    });
 
 
 
@@ -470,9 +457,6 @@ export class Elice extends EliceNode {
             data;
 
         */
-
-
-        // this.index = Elice.#_next_index++;
     }
 
 
@@ -1071,8 +1055,6 @@ export class Elice extends EliceNode {
 
         super.cleanup();
 
-        this.isUnmounted = true;
-
         this.tag.cleanup();
         this.xmlns.cleanup();
         this.className.cleanup();
@@ -1083,29 +1065,27 @@ export class Elice extends EliceNode {
         for (let i = 0; i < attributes.length; i++) {
             attributes[i].value.cleanup();
         }
-        attributes.length = 0;
+        this.attributes = [];
 
-        this.__dynamicChildren.length = 0;
-        this.#__cleanupChildren(this.children);
-        this.children.length = 0;
-    }
-    /**
-     * @param {EliceChildren[]} children 
-     */
-    #__cleanupChildren(children) {
+        this.__dynamicChildren = [];
 
-        while (children.length > 0) {
-            const child = children.pop();
+        const children = this.children;
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i];
 
-            if (!child) continue;
+            if (!child) return;
 
             if (Array.isArray(child)) {
-                this.#__cleanupChildren(child);
+                for (let j = 0; j < child.length; j++) {
+                    child[j].cleanup(false);
+                }
                 continue;
             }
 
             child.cleanup(false);
         }
+
+        this.children = [];
     }
 
 
@@ -1155,14 +1135,6 @@ export class Elice extends EliceNode {
         if (tmp_xmlns && !this.xmlns.getValue())
             this.xmlns.setValue(tmp_xmlns);
     }
-
-
-
-
-
-    // static getNextIndex() {
-    //     return this.#_next_index;
-    // }
 
 }
 
