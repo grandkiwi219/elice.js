@@ -402,7 +402,7 @@ export class Elice extends EliceNode {
     __last_child = undefined;
 
 
-
+    
     /** @type {EliceTag} */
     tag;
     __tag_is_HTMLElement = false;
@@ -919,58 +919,9 @@ export class Elice extends EliceNode {
         }
         else if (this.connected_node) {
 
-            // 덮어쓰기
+            this.#__overrideAttributes();
 
-            // this.#__overrideAttributes();
-
-            // this.#__reloadDynamicChildren();
-
-            const connected_node = this.connected_node;
-            
-            // class
-
-            const className = this.className;
-
-            const old_classes = new Set(className.getValue() || []);
-
-            if (this.className.updateValue()) {
-                const new_classes = new Set(this.className.getValue() || []);
-
-                const toRemove = old_classes.difference(new_classes);
-                const toAdd = new_classes.difference(old_classes);
-
-                if (toRemove.size > 0)  connected_node.classList.remove(...toRemove);
-                if (toAdd.size > 0)     connected_node.classList.add(...toAdd);
-            }
-
-            // style
-
-            this.style.updateValue();
-
-            // attributes
-
-            const attributes = this.attributes;
-
-            for (let i = 0; i < attributes.length; i++) {
-                const att = attributes[i];
-
-                if (att.value.updateValue()) {
-
-                    const att_v = att.value.getValue();
-        
-                    if (att_v === undefined) {
-                        connected_node.removeAttribute(att.key);
-                        continue;
-                    }
-        
-                    if (att_v === null) {
-                        connected_node.setAttribute(att.key, '');
-                        continue;
-                    }
-        
-                    connected_node.setAttribute(att.key, att_v);
-                }
-            }
+            this.#__reloadDynamicChildren();
 
         }
 
@@ -979,16 +930,54 @@ export class Elice extends EliceNode {
 
     }
     #__overrideAttributes() {
-        this.className.updateValue();
+
+        const connected_node = /** @type {HTMLElement | Element} */(this.connected_node);
+            
+        // class
+
+        const className = this.className;
+
+        const old_classes = new Set(className.getValue() || []);
+
+        if (this.className.updateValue()) {
+            const new_classes = new Set(this.className.getValue() || []);
+
+            const toRemove = old_classes.difference(new_classes);
+            const toAdd = new_classes.difference(old_classes);
+
+            if (toRemove.size > 0)  connected_node.classList.remove(...toRemove);
+            if (toAdd.size > 0)     connected_node.classList.add(...toAdd);
+        }
+
+        // style
+
         this.style.updateValue();
+
+        // attributes
 
         const attributes = this.attributes;
 
         for (let i = 0; i < attributes.length; i++) {
-            attributes[i].value.updateValue();
+            const att = attributes[i];
+
+            if (att.value.updateValue()) {
+
+                const att_v = att.value.getValue();
+    
+                if (att_v === undefined) {
+                    connected_node.removeAttribute(att.key);
+                    continue;
+                }
+    
+                if (att_v === null) {
+                    connected_node.setAttribute(att.key, '');
+                    continue;
+                }
+    
+                connected_node.setAttribute(att.key, att_v);
+            }
         }
 
-        this.#drawing();
     }
     #__replaceElement() {
 
@@ -1003,9 +992,10 @@ export class Elice extends EliceNode {
             const disconnected_node = this.connected_node;
 
             if (disconnected_node && disconnected_node.isConnected) {
+                this.#__reloadChildren();
                 disconnected_node.replaceWith(new_connected_node);
-                this.#__reloadChildren(new_connected_node);
                 this.connected_node = new_connected_node;
+                this.#__attachChildren();
             }
             else {
                 this.#__reloadDynamicChildren(new_connected_node);
@@ -1037,19 +1027,54 @@ export class Elice extends EliceNode {
 
     }
 
-    /**
-     * 전체 children 을 한 번에 붙이기
-     * @param {HTMLElement | Element} new_connected_node 
-     */
-    #__reloadChildren(new_connected_node) {
+    #__reloadChildren() {
         
+        const dynamics = this.__dynamicChildren;
+
+        for (let i = 0; i < dynamics.length; i++) {
+            const {
+                index,
+                generator
+            } = dynamics[i];
+
+            // setup, setting children 메소드들 최적화 후?
+        }
+
     }
+
+    #__attachChildren() {
+        const fragment = document.createDocumentFragment();
+
+        const children = this.children;
+
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+
+            if (child) {
+
+                if (Array.isArray(child)) {
+
+                    for (let j = 0; j < child.length; j++) {
+                        const cChild = child[j];
+                        if (cChild.connected_node) 
+                            fragment.appendChild(cChild.connected_node);
+                    }
+
+                    continue;
+                }
+
+                if (child.connected_node) 
+                    fragment.appendChild(child.connected_node);
+            }
+        }
+    }
+
     /**
      * 일부 뭉쳐진 children 들을 교체
-     * @param {HTMLElement | Element} new_connected_node 
+     * @param {HTMLElement | Element} [new_connected_node] 
      */
-    #__reloadDynamicChildren(new_connected_node) {
-        
+    #__reloadDynamicChildren(new_connected_node = this.connected_node) {
+        // setup, setting children 메소드들 최적화 후?
     }
 
 
