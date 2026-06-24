@@ -1,11 +1,11 @@
 /**
  * @param {string} style_attribute 
- * @returns {ElCSSStyleProperties | undefined}
+ * @returns {EliceCSSStyleProperties | undefined}
  */
 export function convertToCSSStyleProperties(style_attribute) {
 
     /**
-     * @type {ElCSSStyleProperties}
+     * @type {EliceCSSStyleProperties}
      */
     const style = {};
 

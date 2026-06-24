@@ -96,14 +96,15 @@ export class EliceNode {
             || this.isHidden()
         ) return;
 
+        this.connected_node = this.__visible_cached_node;
+        this.__visible_cached_node = undefined;
+
         this.__showLogic();
     }
     /**
      * @protected
      */
     __showLogic() {
-        this.connected_node = this.__visible_cached_node;
-        this.__visible_cached_node = undefined;
 
         if (this.parent) {
             this.#reappend();
@@ -120,19 +121,26 @@ export class EliceNode {
     hide() {
         if (!this.connected_node) return;
 
+        this.__hideLogic();
+
+        this.__visible_cached_node = this.connected_node;
+        this.connected_node = undefined;
+    }
+    /**
+     * @protected
+     */
+    __hideLogic() {
+
         if (this.parent) {
             this.#rehide();
         }
         else if (this.__rendered_target) {
-            this.connected_node.remove();
+            /** @type {AllowedNode} */(this.connected_node).remove();
         }
         else {
             this.cleanup();
             throw new Error('This object was not rendered');
         }
-
-        this.__visible_cached_node = this.connected_node;
-        this.connected_node = undefined;
     }
 
     /** 
@@ -447,7 +455,7 @@ export class Elice extends EliceNode {
         this.tag = EliceProperty.__bindInitValue(tag, EliceTag);
 
         this.xmlns = EliceProperty.__bindInitValue(xmlns, EliceXmlNS);
-        this.#__setXmlNSAboutTag();
+        this.#__setupForTag();
 
         this.style = EliceProperty.__bindInitValue(style, EliceStyle);
         this.className = EliceProperty.__bindInitValue(className, EliceClass);
@@ -588,9 +596,6 @@ export class Elice extends EliceNode {
 
                 if (child instanceof Element) {
                     el_child = new Elice(child);
-                    el_child.className.initClass(child.classList);
-                    /* @ts-ignore */
-                    el_child.style.initStyle(child?.style);
                 }
 
                 else if (child instanceof Text) {
@@ -713,9 +718,6 @@ export class Elice extends EliceNode {
 
                 if (child instanceof Element) {
                     el_child = new Elice(child);
-                    el_child.className.initClass(child.classList);
-                    /* @ts-ignore */
-                    el_child.style.initStyle(child?.style);
                 }
 
                 else if (child instanceof Text) {
@@ -828,9 +830,6 @@ export class Elice extends EliceNode {
 
                 if (child instanceof Element) {
                     el_child = new Elice(child);
-                    el_child.className.initClass(child.classList);
-                    /* @ts-ignore */
-                    el_child.style.initStyle(child?.style);
                 }
 
                 else if (child instanceof Text) {
@@ -915,12 +914,142 @@ export class Elice extends EliceNode {
     reload() {
         if (this.tag.updateValue()) {
 
-            // 교체 작업
+            this.#__replaceElement();
 
-            return;
         }
+        else if (this.connected_node) {
+
+            // 덮어쓰기
+
+            // this.#__overrideAttributes();
+
+            // this.#__reloadDynamicChildren();
+
+            const connected_node = this.connected_node;
+            
+            // class
+
+            const className = this.className;
+
+            const old_classes = new Set(className.getValue() || []);
+
+            if (this.className.updateValue()) {
+                const new_classes = new Set(this.className.getValue() || []);
+
+                const toRemove = old_classes.difference(new_classes);
+                const toAdd = new_classes.difference(old_classes);
+
+                if (toRemove.size > 0)  connected_node.classList.remove(...toRemove);
+                if (toAdd.size > 0)     connected_node.classList.add(...toAdd);
+            }
+
+            // style
+
+            this.style.updateValue();
+
+            // attributes
+
+            const attributes = this.attributes;
+
+            for (let i = 0; i < attributes.length; i++) {
+                const att = attributes[i];
+
+                if (att.value.updateValue()) {
+
+                    const att_v = att.value.getValue();
         
-        // 덮어쓰기 작업
+                    if (att_v === undefined) {
+                        connected_node.removeAttribute(att.key);
+                        continue;
+                    }
+        
+                    if (att_v === null) {
+                        connected_node.setAttribute(att.key, '');
+                        continue;
+                    }
+        
+                    connected_node.setAttribute(att.key, att_v);
+                }
+            }
+
+        }
+
+        // 특성 및 이벤트 혹은 상태 등만을 관찰
+
+
+    }
+    #__overrideAttributes() {
+        this.className.updateValue();
+        this.style.updateValue();
+
+        const attributes = this.attributes;
+
+        for (let i = 0; i < attributes.length; i++) {
+            attributes[i].value.updateValue();
+        }
+
+        this.#drawing();
+    }
+    #__replaceElement() {
+
+        this.xmlns.updateValue();
+        this.#__setupForTag();
+
+        const new_connected_node = EliceTag
+            .__generateElement(this.tag.getValue(), this.__tag_is_HTMLElement, this.xmlns.getURI());
+
+        if (new_connected_node) {
+
+            const disconnected_node = this.connected_node;
+
+            if (disconnected_node && disconnected_node.isConnected) {
+                disconnected_node.replaceWith(new_connected_node);
+                this.#__reloadChildren(new_connected_node);
+                this.connected_node = new_connected_node;
+            }
+            else {
+                this.#__reloadDynamicChildren(new_connected_node);
+                this.connected_node = new_connected_node;
+                this.__showLogic();
+            }
+
+            // att
+
+            this.className.updateValue();
+            this.style.updateValue();
+
+            const attributes = this.attributes;
+
+            for (let i = 0; i < attributes.length; i++) {
+                attributes[i].value.updateValue();
+            }
+
+            this.#drawing();
+
+        }
+        else {
+            this.__hideLogic();
+
+            this.connected_node
+                = this.__visible_cached_node 
+                = undefined;
+        }
+
+    }
+
+    /**
+     * 전체 children 을 한 번에 붙이기
+     * @param {HTMLElement | Element} new_connected_node 
+     */
+    #__reloadChildren(new_connected_node) {
+        
+    }
+    /**
+     * 일부 뭉쳐진 children 들을 교체
+     * @param {HTMLElement | Element} new_connected_node 
+     */
+    #__reloadDynamicChildren(new_connected_node) {
+        
     }
 
 
@@ -936,11 +1065,9 @@ export class Elice extends EliceNode {
 
         const connected_node = /** @type {HTMLElement | Element} */(this.connected_node);
 
-        const className = this.className.getValueStr();
-        if (className) {
-            connected_node.className = connected_node.className 
-                ? connected_node.className + ' ' + className
-                : className;
+        const className = this.className.getValue();
+        if (className && className.length > 0) {
+            connected_node.classList.add(...className);
         }
 
         Object.assign(/** @type {HTMLElement} */(connected_node).style, 
@@ -1103,7 +1230,7 @@ export class Elice extends EliceNode {
 
 
 
-    #__setXmlNSAboutTag() {
+    #__setupForTag() {
         let tmp_xmlns = undefined;
 
         const tag_v = this.tag.getValue();
@@ -1129,6 +1256,9 @@ export class Elice extends EliceNode {
                 }
                 else if (tag_v instanceof HTMLElement) {
                     this.__tag_is_HTMLElement = true;
+
+                    this.className.initClass(tag_v.classList);
+                    this.style.initStyle(tag_v.style);
                 }
                 else {
                     throw new Error("Need HTMLElement");
@@ -1139,8 +1269,11 @@ export class Elice extends EliceNode {
 
             default: 
                 this.__tag_is_HTMLElement = false;
-                return;
+                break;
         }
+
+        this.className.initClass();
+        this.style.initStyle();
 
         if (tmp_xmlns && !this.xmlns.getValue())
             this.xmlns.setValue(tmp_xmlns);
@@ -1224,10 +1357,9 @@ export class EliceText extends EliceNode {
 
                 if (this.connected_node) {
                     this.connected_node.replaceWith(val);
-                    this.__visible_cached_node = undefined;
                 }
                 else {
-                    this.__visible_cached_node = val;
+                    this.connected_node = val;
                     this.__showLogic();
                 }
 
@@ -1236,14 +1368,14 @@ export class EliceText extends EliceNode {
 
             if (this.connected_node) {
                 this.connected_node.textContent = val;
-                this.__visible_cached_node = undefined;
             }
             else if (this.__visible_cached_node) {
                 this.__visible_cached_node.textContent = val;
+                this.connected_node = /** @type {Text} */(this.__visible_cached_node);
                 this.__showLogic();
             }
             else {
-                this.__visible_cached_node = document.createTextNode(val);
+                this.connected_node = document.createTextNode(val);
                 this.__showLogic();
             }
         }
@@ -1399,10 +1531,9 @@ export class EliceComment extends EliceNode {
 
                 if (this.connected_node) {
                     this.connected_node.replaceWith(val);
-                    this.__visible_cached_node = undefined;
                 }
                 else {
-                    this.__visible_cached_node = val;
+                    this.connected_node = val;
                     this.__showLogic();
                 }
 
@@ -1411,14 +1542,14 @@ export class EliceComment extends EliceNode {
 
             if (this.connected_node) {
                 this.connected_node.textContent = val;
-                this.__visible_cached_node = undefined;
             }
             else if (this.__visible_cached_node) {
                 this.__visible_cached_node.textContent = val;
+                this.connected_node = /** @type {Comment} */(this.__visible_cached_node);
                 this.__showLogic();
             }
             else {
-                this.__visible_cached_node = document.createComment(val);
+                this.connected_node = document.createComment(val);
                 this.__showLogic();
             }
         }
