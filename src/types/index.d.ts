@@ -25,6 +25,7 @@ declare global {
         // ref?: ;
         // states?: ;
         // data?: ;
+        visible?: boolean | (() => boolean);
     }
 
 
