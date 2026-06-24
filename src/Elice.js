@@ -934,7 +934,7 @@ export class Elice extends EliceNode {
     }
     #drawing() {
 
-        const connected_node = /** @type { HTMLElement | Element} */(this.connected_node);
+        const connected_node = /** @type {HTMLElement | Element} */(this.connected_node);
 
         const className = this.className.getValueStr();
         if (className) {
