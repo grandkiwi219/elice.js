@@ -51,7 +51,7 @@ export class EliceProperty extends EliceGenerator {
         /* @ts-ignore */
         this.setValue(this.getGenerator()());
 
-        return old_value === this._value;
+        return old_value !== this._value;
     }
 
     cleanup() {

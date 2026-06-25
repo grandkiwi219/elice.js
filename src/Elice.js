@@ -472,11 +472,11 @@ export class Elice extends EliceNode {
 
         this.tag = EliceProperty.__bindInitValue(tag, EliceTag);
 
-        this.xmlns = EliceProperty.__bindInitValue(xmlns, EliceXmlNS);
-        this.#__setupForTag();
-
         this.style = EliceProperty.__bindInitValue(style, EliceStyle);
         this.className = EliceProperty.__bindInitValue(className, EliceClass);
+        
+        this.xmlns = EliceProperty.__bindInitValue(xmlns, EliceXmlNS);
+        this.#__setupForTag();
 
         for (const att in _attributes) {
             this.attributes.push({ 
@@ -988,6 +988,7 @@ export class Elice extends EliceNode {
 
 
     reload() {
+
         if (this.tag.updateValue()) {
 
             this.#__replaceElement();
@@ -995,9 +996,13 @@ export class Elice extends EliceNode {
         }
         else if (this.connected_node) {
 
-            this.#__overrideAttributes();
+            // 임시
 
-            this.#__reloadDynamicChildren();
+            this.#__replaceElement();
+
+            // this.#__overrideAttributes();
+
+            // this.#__reloadDynamicChildren();
 
         }
 
@@ -1177,7 +1182,7 @@ export class Elice extends EliceNode {
      * @param {HTMLElement | Element} [new_connected_node] 
      */
     #__reloadDynamicChildren(new_connected_node = this.connected_node) {
-        // ...
+
     }
 
     /**
@@ -1476,7 +1481,7 @@ export class EliceText extends EliceNode {
      * @param {any} content 
      * @param {*} [attributes] 
      */
-    constructor(content, attributes) {
+    constructor(content, attributes = {}) {
         super();
         this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
         this.#setContentType();
@@ -1648,7 +1653,7 @@ export class EliceComment extends EliceNode {
      * @param {any} content 
      * @param {*} [attributes] 
      */
-    constructor(content, attributes) {
+    constructor(content, attributes = {}) {
         super();
         this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
         this.#setContentType();
