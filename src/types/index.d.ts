@@ -7,13 +7,13 @@ declare global {
 
     interface El {
         (...children: AllowedEliceChild[]): El;
-        readonly elice: EliceChild;
+        readonly elice: Elice;
         readonly element: HTMLElement | Element | undefined;
     }
 
-    interface ElContent {
+    interface ElContent<T> {
         (): void;
-        readonly elice: EliceChild;
+        readonly elice: T;
         readonly node: Node | undefined;
     }
 
@@ -39,7 +39,7 @@ declare global {
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
     type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;
-    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | ElContent | EliceChild | AllowedEliceType;
+    type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | ElContent<EliceText> | ElContent<EliceComment> | EliceChild | AllowedEliceType;
     type AllowedDynamicEliceChild = () => AllowedEliceChild;
 
     type AllowedNode = HTMLElement | Element | Text | Comment;

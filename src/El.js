@@ -41,7 +41,7 @@ export function el(tag = undefined, attributes = {}) {
 
 /**
  * @param {AllowedEliceType} content 
- * @returns {ElContent}
+ * @returns {ElContent<EliceText>}
  */
 export function txt(content) {
     const processor = new EliceText(content);
@@ -69,7 +69,7 @@ export function txt(content) {
 
 /**
  * @param {AllowedEliceType} content 
- * @returns {ElContent}
+ * @returns {ElContent<EliceComment>}
  */
 export function cmt(content) {
     const processor = new EliceComment(content);

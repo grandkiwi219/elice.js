@@ -2,12 +2,22 @@ import { EliceAttribute, EliceClass, EliceProperty, EliceStyle, EliceTag, EliceX
 import { EliceReactor } from "./EliceReactor.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
+    /* 우선순위: 하 */
 
 // NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
 
 // TODO: 자식이 부모의 xmlns 따라가게 하기
 
 // TODO: Elice -> toHtml -> isServer -> if HTMLElement -> outerHTML? 수정해야 할 수 있음
+
+
+    /* 우선순위: 상 */
+
+// TODO: EliceNode -> 데이터 이전 method
+
+// TODO: Elice -> cleanup -> _progressive=false 추가
+// 용도: true 라면, parent 의 children 에 대한 자신의 정보를 지우기를 무시
+// 반대상황: false 라면, parent 에서 자신의 정보를 제거
 
 /**
  * @enum {number}
