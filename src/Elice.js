@@ -15,10 +15,6 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 // TODO: EliceNode -> 데이터 이전 method
 
-// TODO: Elice -> cleanup -> _progressive=false 추가
-// 용도: true 라면, parent 의 children 에 대한 자신의 정보를 지우기를 무시
-// 반대상황: false 라면, parent 에서 자신의 정보를 제거
-
 /**
  * @enum {number}
  */
@@ -271,8 +267,25 @@ export class EliceNode {
     /** @returns {string} */
     toHtml() { return ''; }
 
-    /** @returns {void} */
-    cleanup() {
+    // NOTE: Elice -> cleanup -> _progressive=false 추가
+    // 용도: true 라면, parent 의 children 에 대한 자신의 정보를 지우기를 무시
+    // 반대상황: false 라면, parent 에서 자신의 정보를 제거
+    /**
+     * @param {boolean} [_progressive=false]  
+     * @returns {void} 
+     */
+    cleanup(_progressive = false) {
+        progressiveWork: if (!_progressive && this.parent) {
+            if (this.connected_node) 
+                this.__hideLogic();
+
+            if (this.children_index > -1) {
+                break progressiveWork;
+            }
+
+            this.parent.children[this.child_index] = undefined;
+        }
+
         this.connected_node
             = this.__visible_cached_node
             = this.__rendered_target
@@ -1385,12 +1398,13 @@ export class Elice extends EliceNode {
 
     /**
      * @param {boolean | HTMLElement | Element | undefined} [remove_node=true] remove this child; normally true
+     * @param {boolean} [_progressive] progressive cleanup with parent, sibling
      */
-    cleanup(remove_node = this.connected_node) {
+    cleanup(remove_node = this.connected_node, _progressive) {
         if (remove_node && isClient)
             /** @type {HTMLElement} */(this.connected_node).remove();
 
-        super.cleanup();
+        super.cleanup(_progressive);
 
         this.tag.cleanup();
         this.xmlns.cleanup();
@@ -1414,12 +1428,12 @@ export class Elice extends EliceNode {
 
             if (Array.isArray(child)) {
                 for (let j = 0; j < child.length; j++) {
-                    child[j].cleanup(false);
+                    child[j].cleanup(false, true);
                 }
                 continue;
             }
 
-            child.cleanup(false);
+            child.cleanup(false, true);
         }
 
         this.children = [];
@@ -1625,14 +1639,15 @@ export class EliceText extends EliceNode {
 
     /**
      * @param {boolean | AllowedNode | undefined} [remove_node] remove this child
+     * @param {boolean} [_progressive] progressive cleanup with parent, sibling
      */
-    cleanup(remove_node = this.connected_node) {
+    cleanup(remove_node = this.connected_node, _progressive) {
         if (remove_node && isClient)
             /** @type {Text} */(this.connected_node).remove();
 
         this.content.cleanup(); 
 
-        super.cleanup();
+        super.cleanup(_progressive);
     }
 
     #setContentType() {
@@ -1805,14 +1820,15 @@ export class EliceComment extends EliceNode {
 
     /**
      * @param {boolean | AllowedNode | undefined} [remove_node] remove this child
+     * @param {boolean} [_progressive] progressive cleanup with parent, sibling
      */
-    cleanup(remove_node = this.connected_node) {
+    cleanup(remove_node = this.connected_node, _progressive) {
         if (remove_node && isClient)
             /** @type {Comment} */(this.connected_node).remove();
 
         this.content.cleanup(); 
 
-        super.cleanup();
+        super.cleanup(_progressive);
     }
     
     #setContentType() {
