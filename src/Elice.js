@@ -455,17 +455,24 @@ export class Elice extends EliceNode {
     constructor(tag, attributes = {}) {
         super();
 
-        let {
+        const {
             xmlns,
             style,
             className,
-            on,
+            on = {},
             ref,
             states,
-            data,
-            visible,
-            ..._attributes
+            data = {},
+            visible = true,
+            ...attributes$
         } = attributes;
+
+        const {
+            mount,
+            unmount,
+            update,
+            ...on$
+        } = on;
 
 
 
@@ -478,10 +485,10 @@ export class Elice extends EliceNode {
         this.xmlns = EliceProperty.__bindInitValue(xmlns, EliceXmlNS);
         this.#__setupForTag();
 
-        for (const att in _attributes) {
+        for (const att in attributes$) {
             this.attributes.push({ 
                 key: att,
-                value: EliceProperty.__bindInitValue(_attributes[att], EliceAttribute)
+                value: EliceProperty.__bindInitValue(attributes$[att], EliceAttribute)
             });
         }
 
@@ -492,6 +499,7 @@ export class Elice extends EliceNode {
             ref;
             states;
             data;
+            visible;
 
         */
     }
@@ -1006,9 +1014,9 @@ export class Elice extends EliceNode {
 
         }
 
-        // 특성 및 이벤트 혹은 상태 등만을 관찰
+        // TODO: on, ref, states, data, visible
 
-
+        // TODO: update event?
     }
     #__replaceElement() {
 
@@ -1182,7 +1190,7 @@ export class Elice extends EliceNode {
      * @param {HTMLElement | Element} [new_connected_node] 
      */
     #__reloadDynamicChildren(new_connected_node = this.connected_node) {
-
+        // 작성 필요
     }
 
     /**
@@ -1487,9 +1495,17 @@ export class EliceText extends EliceNode {
         this.#setContentType();
 
         const {
+            on = {},
+            ref,
             states,
             visible
         } = attributes;
+
+        const {
+            mount,
+            unmount,
+            update
+        } = on;
     }
 
     isHidden() {
@@ -1659,9 +1675,17 @@ export class EliceComment extends EliceNode {
         this.#setContentType();
 
         const {
+            on = {},
+            ref,
             states,
             visible
         } = attributes;
+
+        const {
+            mount,
+            unmount,
+            update
+        } = on;
     }
 
     isHidden() {

@@ -21,10 +21,14 @@ declare global {
         xmlns?: EliceXmlNSValue | EliceXmlNSGenerator;
         style?: EliceStyleValue | EliceStyleGenerator;
         className?: EliceClassValue | EliceClassGenerator;
-        // on?: ;
+        on?: {
+            mount?: Function;
+            unmount?: Function;
+            update?: Function;
+        } & Record<string, Function>;
         // ref?: ;
         // states?: ;
-        // data?: ;
+        data?: Record<string, any>;
         visible?: boolean | (() => boolean);
     }
 
