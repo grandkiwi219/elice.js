@@ -15,6 +15,10 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 
 // TODO: EliceNode -> 데이터 이전 method
 
+// returnsRenderData
+// declareMounted
+// 만들어서 defer에서 returnsRenderData를 사용하는 식으로 붙인 후에 declareMounted를 사용해서 마운트 됨을 알리는 것임
+
 /**
  * @enum {number}
  */
@@ -275,12 +279,12 @@ export class EliceNode {
      * @returns {void} 
      */
     cleanup(_progressive = false) {
-        progressiveWork: if (!_progressive && this.parent) {
+        unregisterInParent: if (!_progressive && this.parent) {
             if (this.connected_node) 
                 this.__hideLogic();
 
             if (this.children_index > -1) {
-                break progressiveWork;
+                break unregisterInParent;
             }
 
             this.parent.children[this.child_index] = undefined;
@@ -1014,6 +1018,10 @@ export class Elice extends EliceNode {
         // mount event dispatch
     }
 
+    // returnsRenderData
+
+    // declareMounted
+
 
 
 
@@ -1063,25 +1071,21 @@ export class Elice extends EliceNode {
 
             const disconnected_node = this.connected_node;
 
+            this.#__reloadChildren();
+            this.connected_node = new_connected_node;
+            this.#drawing();
+
             if (disconnected_node && disconnected_node.isConnected) {
-                this.#__reloadChildren();
-                this.connected_node = new_connected_node;
-                this.#drawing();
                 disconnected_node.replaceWith(new_connected_node);
                 this.#__attachChildren();
-
-                this.#__cleanupGarbage();
             }
             else {
-                this.#__reloadChildren();
-                this.connected_node = new_connected_node;
-                this.#drawing();
                 this.#__attachChildren();
 
                 this.__showLogic();
-
-                this.#__cleanupGarbage();
             }
+
+            this.#__cleanupGarbage();
         }
         else {
             this.__hideLogic();
@@ -1172,6 +1176,8 @@ export class Elice extends EliceNode {
 
             this.children[index] = result.child;
         }
+
+        // this.#__last_child 에 대한 next 붙이기 처리 필요
     }
 
     #__attachChildren() {
