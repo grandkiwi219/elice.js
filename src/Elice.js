@@ -1419,6 +1419,7 @@ export class Elice extends EliceNode {
         this.attributes = [];
 
         this.__dynamicChildren = [];
+        this.#__cleanupGarbage();
 
         const children = this.children;
         for (let i = 0; i < children.length; i++) {
