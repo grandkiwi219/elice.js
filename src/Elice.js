@@ -247,7 +247,7 @@ export class EliceNode {
         // this.next 가 있는 경우 -> this.next.prev = this.prev
 
         if (this.next) {
-            this.#__replaceBetweenThisAndUntilIndex(this, this.prev, this.next.child_index, this.children_index);
+            this.#__replaceBetweenThisAndUntilIndex(this, this.prev, this.next.child_index, this.next.children_index);
         }
         else {
             // reload 는 parent 가 없는 경우
