@@ -1,6 +1,6 @@
 import { EliceAttribute, EliceClass, EliceProperty, EliceStyle, EliceTag, EliceXmlNS } from "./EliceProperty.js";
 import { EliceReactor } from "./EliceReactor.js";
-import { convertToEscape, decideRenderPosition, isClient, isServer } from "./utils/index.js";
+import { convertToEscape, isClient, isServer } from "./utils/index.js";
 import { __decideRender, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition } from "./types/enum.js";
 
@@ -625,7 +625,7 @@ export class Elice extends EliceNode {
         if (typeof_child === 'function') {
 
             if (typeof /** @type {El} */(child)?.elice === 'object') {
-                Elice.#__setupChild__Dynamic__EliceNode(this, result, /** @type {El} */(child).elice, dynamic_index);
+                Elice.#__setupChild__Dynamic__EliceNode(this, result, /** @type {El} */(child).elice, child_index, dynamic_index);
             }
 
             else {
@@ -671,7 +671,7 @@ export class Elice extends EliceNode {
         else if (child === undefined || child == null) {}
 
         else if (typeof_child === 'object') {
-            Elice.#__setupChild__Dynamic__Object(this, result, child, dynamic_index);
+            Elice.#__setupChild__Dynamic__Object(this, result, child, child_index, dynamic_index);
         }
 
         else {
@@ -893,7 +893,7 @@ export class Elice extends EliceNode {
         if (typeof_child === 'function') {
 
             if (typeof /** @type {El} */(child)?.elice === 'object') {
-                Elice.#__setupChild__Dynamic__EliceNode(this, result, /** @type {El} */(child).elice, dynamic_index);
+                Elice.#__setupChild__Dynamic__EliceNode(this, result, /** @type {El} */(child).elice, child_index, dynamic_index);
             }
 
             else {
@@ -924,7 +924,7 @@ export class Elice extends EliceNode {
         else if (child === undefined || child == null) {}
 
         else if (typeof_child === 'object') {
-            Elice.#__setupChild__Dynamic__Object(this, result, child, dynamic_index);
+            Elice.#__setupChild__Dynamic__Object(this, result, child, child_index, dynamic_index);
         }
 
         else {
@@ -960,6 +960,8 @@ export class Elice extends EliceNode {
 
             this.children[child_index] = result;
 
+            console.log(result)
+
             if (result) {
 
                 if (Array.isArray(result)) {
@@ -970,21 +972,21 @@ export class Elice extends EliceNode {
                         result[i].render(fragment);
 
                     this.connected_node.insertBefore(fragment, /** @type {EliceChild} */(this.#__temp_child).next?.connected_node || null);
-                    return;
                 }
-
-                this.#__replaceChildWithCheckingPosition(result, base_last_child);
+                else {
+                    this.#__replaceChildWithCheckingPosition(result, base_last_child);
+                }
             }
 
             if (old_child) {
 
                 if (Array.isArray(old_child)) {
                     for (let i = 0; i < old_child.length; i++)
-                        old_child[i].cleanup();
+                        old_child[i].cleanup(undefined, true);
                     return;
                 }
 
-                old_child.cleanup();
+                old_child.cleanup(undefined, true);
             }
         }
     }
@@ -1059,7 +1061,7 @@ export class Elice extends EliceNode {
 
             connected_node.appendChild(fragment);
 
-            __decideRender(this, connected_node, position);
+            __decideRender(this, renderTarget, position);
 
             if (_storing)
                 /* @ts-ignore */
@@ -1612,7 +1614,7 @@ export class EliceText extends EliceNode {
             this.connected_node = document.createTextNode(content_v);
         }
 
-        __decideRender(this, this.connected_node, position);
+        __decideRender(this, renderTarget, position);
 
         if (_storing)
             /* @ts-ignore */
@@ -1795,7 +1797,7 @@ export class EliceComment extends EliceNode {
             this.connected_node = document.createComment(content_v);
         }
 
-        __decideRender(this, this.connected_node, position);
+        __decideRender(this, renderTarget, position);
 
         if (_storing)
             /* @ts-ignore */

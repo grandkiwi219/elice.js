@@ -1,4 +1,4 @@
-import { EliceRenderPosition } from "../types/enum";
+import { EliceRenderPosition } from "../types/enum.js";
 
 /**
  * @param {import("../Elice").EliceNode} elice 

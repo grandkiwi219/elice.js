@@ -22,7 +22,7 @@ export function __replaceBetweenThisAndUntilIndex(elice, prev_target, until_inde
             skip = true;
         }
 
-        for (let i = elice.children_index + 1; i <= uci; i++) {
+        for (let i = elice.children_index + 1; i < uci; i++) {
             p_c_children[i].prev = prev_target;
         }
 
@@ -68,7 +68,7 @@ export function __replaceAndFindNext(elice, prev_target = elice.prev) {
     if (elice.children_index > -1) {
         const p_c_children = /** @type {EliceChild[]} */(p_children[elice.child_index]);
 
-        for (let i = elice.children_index + 1; i <= p_c_children.length; i++) {
+        for (let i = elice.children_index + 1; i < p_c_children.length; i++) {
             const p_c_child = p_c_children[i];
 
             p_c_child.prev = prev_target;
