@@ -968,8 +968,8 @@ export class Elice extends EliceNode {
 
                     const fragment = document.createDocumentFragment();
 
-                    for (let i = result.length - 1; i >= 0; i--)
-                        result[i].render(fragment);
+                    for (let i = 0; i < result.length; i++)
+                        result[i].render(fragment, undefined, false);
 
                     this.connected_node.insertBefore(fragment, /** @type {EliceChild} */(this.#__temp_child).next?.connected_node || null);
                 }
