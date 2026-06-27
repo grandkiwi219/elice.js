@@ -26,7 +26,8 @@
     ".": "./index.js",
     "./*.js": "./src/*.js",
     "./*": "./src/*.js",
-    "./utils": "./src/utils/index.js"
+    "./utils": "./src/utils/index.js",
+    "./enum": "./src/types/enum.js"
   },
   "devDependencies": {
     "csstype": "^3.2.3"

@@ -1,5 +1,5 @@
 export * from "./El.js";
-export * from "./EliceDefer.js";
+export * from "./ElDefer.js";
 
 export * from "./Elice.js";
 
