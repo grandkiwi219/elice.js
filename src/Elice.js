@@ -379,7 +379,7 @@ export class Elice extends EliceNode {
         const gc = this.#__garbageChildren;
 
         for (let i = 0; i < gc.length; i++) {
-            gc[i].cleanup();
+            gc[i].cleanup(undefined, true);
         }
 
         this.#__garbageChildren = [];
@@ -959,8 +959,6 @@ export class Elice extends EliceNode {
             const old_child = this.children[child_index];
 
             this.children[child_index] = result;
-
-            console.log(result)
 
             if (result) {
 

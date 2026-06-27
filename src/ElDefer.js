@@ -177,8 +177,5 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
 
 
 
-    return () => {
-
-        return returnsPlaceholderEl;
-    };
+    return returnsPlaceholderEl;
 }
