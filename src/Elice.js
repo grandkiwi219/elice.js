@@ -10,9 +10,6 @@ import { EliceRenderPosition } from "./types/enum.js";
 
 // TODO: 자식이 부모의 xmlns 따라가게 하기
 
-// TODO: Elice -> toHtml -> isServer -> if HTMLElement -> outerHTML? 수정해야 할 수 있음
-
-
     /* 우선순위: 상 */
 
 // TODO: EliceNode -> 데이터 이전 method
@@ -994,11 +991,9 @@ export class Elice extends EliceNode {
      */
     #__replaceChildWithCheckingPosition(result, base_last_child) {
         if (result.next?.connected_node?.isConnected) {
-            /* @ts-ignore */
             result.render(result.next.connected_node, EliceRenderPosition.beforebegin, false);
         }
         else if (base_last_child?.connected_node?.isConnected) {
-            /* @ts-ignore */
             result.render(base_last_child.connected_node, EliceRenderPosition.afterend, false);
         }
         else {
@@ -1023,7 +1018,7 @@ export class Elice extends EliceNode {
 
 
     /**
-     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position beforeend
+     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
      * @param {number} [position=EliceRenderPosition.beforeend] 
      * @param {boolean} [_storing=true] 
      */
@@ -1595,7 +1590,7 @@ export class EliceText extends EliceNode {
     }
 
     /**
-     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend
+     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
      * @param {number} [position=EliceRenderPosition.beforeend] 
      * @param {boolean} [_storing=true] 
      */
@@ -1778,7 +1773,7 @@ export class EliceComment extends EliceNode {
     }
 
     /**
-     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend
+     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
      * @param {number} [position=EliceRenderPosition.beforeend] 
      * @param {boolean} [_storing=true] 
      */
