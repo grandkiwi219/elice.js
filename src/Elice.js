@@ -426,6 +426,13 @@ export class Elice extends EliceNode {
         this.xmlns = EliceProperty.__bindInitValue(xmlns, EliceXmlNS);
         this.#__setupForTag();
 
+        for (const dt in data) {
+            this.attributes.push({ 
+                key: 'data-' + dt,
+                value: EliceProperty.__bindInitValue(data[dt], EliceAttribute)
+            });
+        }
+
         for (const att in attributes$) {
             this.attributes.push({ 
                 key: att,
@@ -439,7 +446,6 @@ export class Elice extends EliceNode {
             on;
             ref;
             states;
-            data;
             visible;
 
         */
