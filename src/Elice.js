@@ -14,16 +14,10 @@ import { EliceRenderPosition } from "./types/enum.js";
 
 // TODO: EliceNode -> 데이터 이전 method
 
-// returnsRenderData
-// declareMounted <- 지적: isMounted 와 isUnmounted, 등과 이벤트 등을 제어할 메소드를 만드는 것이 맞음
-// 만들어서 defer에서 returnsRenderData를 사용하는 식으로 붙인 후에 declareMounted를 사용해서 마운트 됨을 알리는 것임
-// 데이터를 리턴하는 것 말고 insertAdjacent 를 이용해서 방향을 정하는 것이 좋을 것으로 보임
-
-// EliceFragment: isHidden -> !isHidden() 인 children 이 존재하는지에 대한 여부
-// ㄴ 일단 보류: state 와 on, visible, mount, unmount, update 등등을 다 하고 난 후 defer 을 위한 fragment 제작에 돌입할 것
-// 아니면 setup 을 함수로 변경한 후, render 위치 정할 수 있는 걸 제작하면 될 것
-
 // children 에게 isMounted = true 하고 이벤트 온 하도록 하는 거 만들기?
+
+// ref, state prop -> 하는 역할 { ref: Elice, enable: true | false } -> true: ref 이용 가능, false: ref 이용 취소
+// state -> Set 이용
 
 /**
  * @enum {number}
@@ -40,11 +34,21 @@ export class EliceNode {
     /**
      * @type {EliceType}
      */
-    __type = EliceType.EliceNode;
+    type = EliceType.EliceNode;
 
 
     isMounted = false;
     isUnmounted = false;
+
+    __on$mount;
+    __on$unmount;
+    __on$update;
+
+
+    refs;
+
+
+    visible;
 
 
     /**
@@ -79,8 +83,24 @@ export class EliceNode {
     __rendered_position = EliceRenderPosition.beforeend;
 
 
-    /** @type {EliceAttribute} */
-    // visible = new EliceAttribute;
+
+
+
+    /**
+     * @param {{ refs: any, visible: boolean | (() => boolean) }} [attributes] 
+     * @param {{ mount: any, unmount: any, update: any }} [on]
+     */
+    constructor(
+        { refs, visible = true } = { refs: undefined, visible: true },
+        { mount, unmount, update } = { mount: undefined, unmount: undefined, update: undefined }
+    ) {
+
+
+
+    }
+
+
+
 
 
     /** @returns {boolean} */
@@ -336,7 +356,7 @@ export class EliceNode {
 
 export class Elice extends EliceNode {
 
-    __type = EliceType.Elice;
+    type = EliceType.Elice;
 
 
 
@@ -394,15 +414,13 @@ export class Elice extends EliceNode {
      * @param {EliceAttributes} [attributes]
      */
     constructor(tag, attributes = {}) {
-        super();
 
         const {
             xmlns,
             style,
             className,
             on = {},
-            ref,
-            states,
+            refs,
             data = {},
             visible = true,
             ...attributes$
@@ -414,6 +432,8 @@ export class Elice extends EliceNode {
             update,
             ...on$
         } = on;
+
+        super({ refs, visible }, { mount, unmount, update });
 
 
 
@@ -439,16 +459,6 @@ export class Elice extends EliceNode {
                 value: EliceProperty.__bindInitValue(attributes$[att], EliceAttribute)
             });
         }
-
-
-        /* 
-
-            on;
-            ref;
-            states;
-            visible;
-
-        */
     }
 
 
@@ -1557,7 +1567,7 @@ export class Elice extends EliceNode {
 
 export class EliceText extends EliceNode {
 
-    __type = EliceType.EliceText;
+    type = EliceType.EliceText;
 
     /** @type {EliceAttribute} */
     content;
@@ -1571,22 +1581,17 @@ export class EliceText extends EliceNode {
      * @param {*} [attributes] 
      */
     constructor(content, attributes = {}) {
-        super();
-        this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
-        this.#setContentType();
 
         const {
             on = {},
-            ref,
-            states,
+            refs,
             visible
         } = attributes;
 
-        const {
-            mount,
-            unmount,
-            update
-        } = on;
+        super({ refs, visible }, on);
+
+        this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
+        this.#setContentType();
     }
 
     isHidden() {
@@ -1740,7 +1745,7 @@ export class EliceText extends EliceNode {
 
 export class EliceComment extends EliceNode {
 
-    __type = EliceType.EliceComment;
+    type = EliceType.EliceComment;
 
     /** @type {EliceAttribute} */
     content;
@@ -1754,22 +1759,17 @@ export class EliceComment extends EliceNode {
      * @param {*} [attributes] 
      */
     constructor(content, attributes = {}) {
-        super();
-        this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
-        this.#setContentType();
 
         const {
             on = {},
-            ref,
-            states,
+            refs,
             visible
         } = attributes;
 
-        const {
-            mount,
-            unmount,
-            update
-        } = on;
+        super({ refs, visible }, on);
+
+        this.content = EliceProperty.__bindInitValue(content, EliceAttribute);
+        this.#setContentType();
     }
 
     isHidden() {

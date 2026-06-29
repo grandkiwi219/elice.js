@@ -59,7 +59,7 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
     decidePlaceHolder: {
         if (placeholderEl) {
             returnsPlaceholderEl = placeholderEl;
-            switch (returnsPlaceholderEl.elice.__type) {
+            switch (returnsPlaceholderEl.elice.type) {
                 case EliceType.Elice:
                     returnsPlaceholderEl.elice.render = function(...args) {
                         Elice.prototype.render.call(this, ...args);
