@@ -26,10 +26,19 @@ declare global {
             unmount?: Function;
             update?: Function;
         } & Record<string, Function>;
-        // ref?: ;
-        // states?: ;
+        visible?: boolean | EliceGeneratorItem<boolean>;
+        // refs?: ;
         data?: Record<string, any>;
-        visible?: boolean | (() => boolean);
+    }
+
+    interface EliceContentAttributes extends Record <string, any> {
+        on?: {
+            mount?: Function;
+            unmount?: Function;
+            update?: Function;
+        } & Record<string, Function>;
+        visible?: boolean | EliceGeneratorItem<boolean>;
+        // refs?: ;
     }
 
 

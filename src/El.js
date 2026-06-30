@@ -40,11 +40,12 @@ export function el(tag = undefined, attributes = {}) {
 }
 
 /**
- * @param {AllowedEliceType} content 
+ * @param {AllowedEliceType} [content=undefined] 
+ * @param {EliceContentAttributes} [attributes={}] 
  * @returns {ElContent<EliceText>}
  */
-export function txt(content) {
-    const processor = new EliceText(content);
+export function txt(content = undefined, attributes = {}) {
+    const processor = new EliceText(content, attributes);
 
     const result = () => undefined;
 
@@ -68,11 +69,12 @@ export function txt(content) {
 }
 
 /**
- * @param {AllowedEliceType} content 
+ * @param {AllowedEliceType} [content=undefined] 
+ * @param {EliceContentAttributes} [attributes={}] 
  * @returns {ElContent<EliceComment>}
  */
-export function cmt(content) {
-    const processor = new EliceComment(content);
+export function cmt(content = undefined, attributes = {}) {
+    const processor = new EliceComment(content, attributes);
 
     const result = () => undefined;
 
