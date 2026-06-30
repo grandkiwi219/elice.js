@@ -21,22 +21,22 @@ declare global {
         xmlns?: EliceXmlNSValue | EliceXmlNSGenerator;
         style?: EliceStyleValue | EliceStyleGenerator;
         className?: EliceClassValue | EliceClassGenerator;
-        on?: {
+        on?: /* {
             mount?: Function;
             unmount?: Function;
             update?: Function;
-        } & Record<string, Function>;
+        } & */ Record<string, Function>;
         visible?: boolean | EliceGeneratorItem<boolean>;
         // refs?: ;
         data?: Record<string, any>;
     }
 
     interface EliceContentAttributes extends Record <string, any> {
-        on?: {
+        /* on?: {
             mount?: Function;
             unmount?: Function;
             update?: Function;
-        } & Record<string, Function>;
+        }; */
         visible?: boolean | EliceGeneratorItem<boolean>;
         // refs?: ;
     }

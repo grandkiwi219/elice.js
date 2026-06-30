@@ -91,8 +91,8 @@ export class EliceNode {
 
 
     /**
-     * @param {{ refs: any, visible: boolean | EliceGeneratorItem<boolean> }} [attributes] 
-     * @param {{ mount: any, unmount: any, update: any }} [on]
+     * @param {{ refs?: any, visible?: boolean | EliceGeneratorItem<boolean> }} [attributes] 
+     * @param {{ mount?: any, unmount?: any, update?: any }} [on]
      */
     constructor(
         { refs, visible = true } = { refs: undefined, visible: true },
@@ -1640,7 +1640,7 @@ export class EliceText extends EliceNode {
 
     /**
      * @param {any} content 
-     * @param {*} [attributes] 
+     * @param {EliceContentAttributes} [attributes] 
      */
     constructor(content, attributes = {}) {
 
@@ -1843,7 +1843,7 @@ export class EliceComment extends EliceNode {
 
     /**
      * @param {any} content 
-     * @param {*} [attributes] 
+     * @param {EliceContentAttributes} [attributes] 
      */
     constructor(content, attributes = {}) {
 
