@@ -43,9 +43,9 @@ export class EliceNode {
     isMounted = false;
     isUnmounted = false;
 
-    __on$mount;
-    __on$unmount;
-    __on$update;
+    // __on$mount;
+    // __on$unmount;
+    // __on$update;
 
 
     refs;

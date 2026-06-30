@@ -49,6 +49,7 @@ function defer(Promise Function, placeholder el, error el) {
  * @param {() => Promise<AllowedEliceChild>} deferElGenerator 
  * @param {El | ElContent<EliceText> | ElContent<EliceComment>} [placeholderEl] 
  * @param {El | ElContent<EliceText> | ElContent<EliceComment>} [errorEl] 
+ * @returns {El | ElContent<EliceText> | ElContent<EliceComment> | EliceNode<any>}
  */
 export function defer(deferElGenerator, placeholderEl, errorEl) {
 

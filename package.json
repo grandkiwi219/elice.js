@@ -23,7 +23,10 @@
     "test": "node test/index.js"
   },
   "exports": {
-    ".": "./index.js",
+    ".": {
+      "types": "./src/types/El.d.ts",
+      "import": "./index.js"
+    },
     "./*.js": "./src/*.js",
     "./*": "./src/*.js",
     "./utils": "./src/utils/index.js",
