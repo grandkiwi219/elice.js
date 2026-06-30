@@ -84,7 +84,10 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
         }
 
         returnsPlaceholderEl = new EliceNode();
-        returnsPlaceholderEl.render = remoteController;
+        returnsPlaceholderEl.render = function(...args) {
+            EliceNode.prototype.render.call(this, ...args);
+            remoteController();
+        }
         elice_node = true;
     }
 
