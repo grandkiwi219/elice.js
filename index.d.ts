@@ -1,5 +1,5 @@
 import * as CSS from "csstype";
-import { Elice, EliceComment, EliceText } from "../Elice";
+import { Elice, EliceComment, EliceText } from "./src/Elice.js";
 
 declare global {
 

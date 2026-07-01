@@ -20,17 +20,22 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "test": "node test/index.js"
+    "test": "node test/index.js",
+    "build:types": "tsc -p tsconfig.types.json"
   },
   "exports": {
     ".": {
-      "types": "./src/types/El.d.ts",
-      "import": "./index.js"
+      "types": "./index.dist.d.ts",
+      "import": "./index.dist.js"
     },
-    "./*.js": "./src/*.js",
-    "./*": "./src/*.js",
-    "./utils": "./src/utils/index.js",
-    "./enum": "./src/types/enum.js"
+    "./utils": {
+      "types": "./index.utils.d.ts",
+      "import": "./src/utils/index.js"
+    },
+    "./enum": {
+      "types": "./dist/types/types/enum.d.ts",
+      "import": "./src/types/enum.js"
+    }
   },
   "devDependencies": {
     "csstype": "^3.2.3"
