@@ -7,8 +7,8 @@ export * from "./EliceGenerator.js";
 export * from "./EliceProperty.js";
 export * from "./EliceEvent.js";
 
-export * from "./EliceState.js";
 export * from "./EliceRef.js";
+export * from "./EliceState.js";
 
 export * from "./EliceMark.js";
 export * from "./EliceReactor.js";

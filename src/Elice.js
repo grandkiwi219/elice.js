@@ -3,6 +3,7 @@ import { EliceReactor } from "./EliceReactor.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
 import { __bindInitValue, __decideRender, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition } from "./types/enum.js";
+import { EliceRefList } from "./EliceRef.js";
 
     /* 우선순위: 하 */
 
@@ -48,7 +49,7 @@ export class EliceNode {
     // __on$update;
 
 
-    refs;
+    refs = new EliceRefList(this);
 
 
     /** @type {EliceVisible} */
@@ -91,13 +92,18 @@ export class EliceNode {
 
 
     /**
-     * @param {{ refs?: any, visible?: boolean | EliceGeneratorItem<boolean> }} [attributes] 
+     * @param {{ 
+     *  refs?: EliceRefListValue | EliceRefListGenerator, 
+     *  visible?: boolean | EliceGeneratorItem<boolean> 
+     * }} [attributes] 
      * @param {{ mount?: any, unmount?: any, update?: any }} [on]
      */
     constructor(
-        { refs, visible = true } = { refs: undefined, visible: true },
+        { refs = [], visible = true } = { refs: [], visible: true },
         { mount, unmount, update } = { mount: undefined, unmount: undefined, update: undefined }
     ) {
+
+        this.refs.init(refs);
 
         this.visible = __bindInitValue(visible, EliceVisible);
     }
@@ -106,10 +112,14 @@ export class EliceNode {
 
 
 
-    /** @returns {boolean} */
+    /** 
+     * @abstract
+     * @returns {boolean} 
+     */
     isHidden() { return true; }
 
     /**
+     * @virtual
      * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
      * @param {number} [position=EliceRenderPosition.beforeend] 
      * @param {boolean} [_storing=true] If renderTarget is obvious, pass true as a parameter
@@ -122,11 +132,19 @@ export class EliceNode {
             this.__rendered_position = position;
     }
 
-    reload() {}
+    /**
+     * @virtual
+     */
+    reload() {
+        this.refs.update();
+    }
 
     /**
      * @protected
-     * @returns {{ visible: boolean, target: "connected_node" | "__visible_cached_node" }}
+     * @returns {{ 
+     *  visible: boolean, 
+     *  target: "connected_node" | "__visible_cached_node" 
+     * }}
      */
     __getReloadedVisible() {
         const visibleIsChanged = this.visible.updateValue();
@@ -348,16 +366,21 @@ export class EliceNode {
 
     /**
      * connected_node 가 존재할 때 사용하여, 자기자신의 특성을 재할당을 시도
+     * @abstract
      */
     redrawing() {}
 
-    /** @returns {string} */
+    /** 
+     * @abstract
+     * @returns {string} 
+     */
     toHtml() { return ''; }
 
     // NOTE: Elice -> cleanup -> _progressive=false 추가
     // 용도: true 라면, parent 의 children 에 대한 자신의 정보를 지우기를 무시
     // 반대상황: false 라면, parent 에서 자신의 정보를 제거
     /**
+     * @virtual
      * @param {boolean} [_progressive=false]  
      * @returns {void} 
      */
@@ -386,6 +409,7 @@ export class EliceNode {
             = this.__dynamic_child_index
             = -1;
 
+        this.refs.cleanup();
         this.visible.cleanup();
 
         this.isUnmounted = true;
@@ -661,7 +685,13 @@ export class Elice extends EliceNode {
 
     /**
      * @typedef {{ value: EliceChildren }} DynamicChildResultStore
-     * @typedef {{ child: EliceChildren, dynamic_info: { index: number, generator: AllowedDynamicEliceChild } }} DynamicChildInfo
+     * @typedef {{ 
+     *  child: EliceChildren, 
+     *  dynamic_info: { 
+     *      index: number, 
+     *      generator: AllowedDynamicEliceChild 
+     *  } 
+     * }} DynamicChildInfo
      */
     /**
      * @param {AllowedDynamicEliceChild} component 
@@ -777,7 +807,13 @@ export class Elice extends EliceNode {
         return true;
     }
     /**
-     * @type {(elice: Elice, result: DynamicChildResultStore, child: object, child_index: number, dynamic_index?: number) => void}
+     * @type {(
+     *  elice: Elice, 
+     *  result: DynamicChildResultStore, 
+     *  child: object, 
+     *  child_index: number, 
+     *  dynamic_index?: number
+     * ) => void}
      */
     static #__setupChild__Dynamic__Object = isServer
         ? function(elice, result, child, child_index, dynamic_index) {
@@ -894,7 +930,13 @@ export class Elice extends EliceNode {
         return true;
     }
     /**
-     * @type {(elice: Elice, arr: EliceChild[], child: object, child_index: number, dynamic_index: number) => void}
+     * @type {(
+     *  elice: Elice, 
+     *  arr: EliceChild[], 
+     *  child: object, 
+     *  child_index: number, 
+     *  dynamic_index: number
+     * ) => void}
      */
     static #__setupChild__Dynamic__Array__Object = isServer
         ? function(elice, arr, child, child_index, dynamic_index) {
@@ -1133,6 +1175,7 @@ export class Elice extends EliceNode {
 
 
     reload() {
+        super.reload();
 
         const {
             visible,
@@ -1699,6 +1742,8 @@ export class EliceText extends EliceNode {
     }
 
     reload() {
+        super.reload();
+
         const visible_state = this.__getReloadedVisible();
 
 
@@ -1710,7 +1755,10 @@ export class EliceText extends EliceNode {
         }
     }
     /**
-     * @param {{ visible: boolean, target: "connected_node" | "__visible_cached_node" }} visible 
+     * @param {{ 
+     *  visible: boolean, 
+     *  target: "connected_node" | "__visible_cached_node" 
+     * }} visible 
      */
     #reloadTrue({ visible, target }) {
         this.#setContentType();
@@ -1908,6 +1956,8 @@ export class EliceComment extends EliceNode {
     }
 
     reload() {
+        super.reload();
+
         const visible_state = this.__getReloadedVisible();
 
 
@@ -1919,7 +1969,10 @@ export class EliceComment extends EliceNode {
         }
     }
     /**
-     * @param {{ visible: boolean, target: "connected_node" | "__visible_cached_node" }} visible 
+     * @param {{ 
+     *  visible: boolean, 
+     *  target: "connected_node" | "__visible_cached_node" 
+     * }} visible 
      */
     #reloadTrue({ visible, target }) {
         this.#setContentType();

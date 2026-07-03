@@ -1,7 +1,7 @@
 /// <reference path="./index.d.ts" />
 
-import * as elice from './dist/types/index.js';
+import * as elice from './dist/modules/index.js';
 
 export default elice;
 
-export * from './dist/types/index.js';
+export * from './dist/modules/index.js';

@@ -1,3 +1,4 @@
+/* credit: https://github.com/juliangarnier/anime/blob/master/tsconfig.types.json */
 {
   "compilerOptions": {
     "lib": ["ESNext", "DOM"],
@@ -8,7 +9,7 @@
     "checkJs": true,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "./dist/types/"
+    "outDir": "./dist/modules/"
   },
   "include": [
     "./src/**/*.js",

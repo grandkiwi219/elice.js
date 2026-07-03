@@ -1,5 +1,6 @@
 import * as CSS from "csstype";
 import { Elice, EliceComment, EliceText } from "./src/Elice.js";
+import { EliceRefBase } from "./src/EliceRef.js";
 
 declare global {
 
@@ -27,7 +28,7 @@ declare global {
             update?: Function;
         } & */ Record<string, Function>;
         visible?: boolean | EliceGeneratorItem<boolean>;
-        // refs?: ;
+        refs?: EliceRefListValue;
         data?: Record<string, any>;
     }
 
@@ -38,8 +39,14 @@ declare global {
             update?: Function;
         }; */
         visible?: boolean | EliceGeneratorItem<boolean>;
-        // refs?: ;
+        refs?: EliceRefListValue;
     }
+
+
+    // Elice Ref
+
+    type EliceRefListValue = EliceRefBase[] | Set<EliceRefBase>;
+    type EliceRefListGenerator = EliceGeneratorItem<EliceRefListValue>;
 
 
     // Elice

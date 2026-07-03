@@ -1,13 +1,16 @@
+/**
+ * @import { EliceNode, Elice } from "../Elice.js"
+ */
 
 /**
  * until_index 까지 모든 EliceChildren 에 대해 변경
- * @param {import("../Elice.js").EliceNode} elice 
+ * @param {EliceNode} elice 
  * @param {EliceChild | undefined} prev_target #.prev = prev_target
  * @param {number} until_index elice.next.child_index or elice.parent.children.length
  * @param {number} until_children_index elice.next.children_index
  */
 export function __replaceBetweenThisAndUntilIndex(elice, prev_target, until_index, until_children_index) {
-    const p_children = /** @type {import("../Elice.js").Elice} */(elice.parent).children;
+    const p_children = /** @type {Elice} */(elice.parent).children;
 
     if (elice.children_index > -1) {
 
@@ -59,11 +62,11 @@ export function __replaceBetweenThisAndUntilIndex(elice, prev_target, until_inde
 
 /**
  * this.next 를 찾아서 할당해야할 경우
- * @param {import("../Elice.js").EliceNode} elice 
+ * @param {EliceNode} elice 
  * @param {EliceChild | undefined} [prev_target=elice.prev] > #.prev = prev_target
  */
 export function __replaceAndFindNext(elice, prev_target = elice.prev) {
-    const p_children = /** @type {import("../Elice.js").Elice} */(elice.parent).children;
+    const p_children = /** @type {Elice} */(elice.parent).children;
 
     if (elice.children_index > -1) {
         const p_c_children = /** @type {EliceChild[]} */(p_children[elice.child_index]);

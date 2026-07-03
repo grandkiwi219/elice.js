@@ -1,7 +1,11 @@
 import { EliceRenderPosition } from "../types/enum.js";
 
 /**
- * @param {import("../Elice.js").EliceNode} elice 
+ * @import { EliceNode } from "../Elice.js"
+ */
+
+/**
+ * @param {EliceNode} elice 
  * @param {HTMLElement | Element | Text | Comment | DocumentFragment} renderTarget 
  * @param {EliceRenderPosition} position 
  */

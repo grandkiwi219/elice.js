@@ -1,6 +1,9 @@
+/**
+ * @import { EliceProperty } from "../EliceProperty.js"
+ */
 
 /**
- * @template {import("../EliceProperty.js").EliceProperty} E
+ * @template {EliceProperty} E
  * @param {*} value 
  * @param {new (val: any, fn?: function(): any) => E} ElProp 
  * @returns {E}
