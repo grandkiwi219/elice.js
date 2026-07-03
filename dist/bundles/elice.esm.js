@@ -1704,4 +1704,4 @@ class EliceReactor {
     }
 }
 
-export { Elice, EliceAttribute, EliceClass, EliceComment, EliceGenerator, EliceMark, EliceNode, EliceProperty, EliceReactor, EliceRef, EliceRefBase, EliceRefList, EliceState, EliceStyle, EliceTag, EliceText, EliceVisible, EliceXmlNS, cmt, createRef, createState, defer, el, txt };
+export { Elice, EliceAttribute, EliceClass, EliceComment, EliceGenerator, EliceMark, EliceNode, EliceProperty, EliceReactor, EliceRef, EliceRefBase, EliceRefList, EliceRenderPosition, EliceState, EliceStyle, EliceTag, EliceText, EliceType, EliceVisible, EliceXmlNS, cmt, createRef, createState, defer, el, txt };

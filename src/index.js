@@ -12,3 +12,5 @@ export * from "./EliceState.js";
 
 export * from "./EliceMark.js";
 export * from "./EliceReactor.js";
+
+export * from "./types/enum.js";

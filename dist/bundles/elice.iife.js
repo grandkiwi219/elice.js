@@ -1680,10 +1680,12 @@
     exports.EliceRef = EliceRef;
     exports.EliceRefBase = EliceRefBase;
     exports.EliceRefList = EliceRefList;
+    exports.EliceRenderPosition = EliceRenderPosition;
     exports.EliceState = EliceState;
     exports.EliceStyle = EliceStyle;
     exports.EliceTag = EliceTag;
     exports.EliceText = EliceText;
+    exports.EliceType = EliceType;
     exports.EliceVisible = EliceVisible;
     exports.EliceXmlNS = EliceXmlNS;
     exports.cmt = cmt;
