@@ -2,16 +2,16 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var index = require('./index.cjs');
-var Elice = require('./Elice.cjs');
-var EliceProperty = require('./EliceProperty.cjs');
-var EliceGenerator = require('./EliceGenerator.cjs');
-var EliceMark = require('./EliceMark.cjs');
-var EliceReactor = require('./EliceReactor.cjs');
-var EliceRef = require('./EliceRef.cjs');
-var EliceState = require('./EliceState.cjs');
-var El = require('./El.cjs');
-var ElDefer = require('./ElDefer.cjs');
+var index = require('../dist/modules/index.cjs');
+var Elice = require('../dist/modules/Elice.cjs');
+var EliceProperty = require('../dist/modules/EliceProperty.cjs');
+var EliceGenerator = require('../dist/modules/EliceGenerator.cjs');
+var EliceMark = require('../dist/modules/EliceMark.cjs');
+var EliceReactor = require('../dist/modules/EliceReactor.cjs');
+var EliceRef = require('../dist/modules/EliceRef.cjs');
+var EliceState = require('../dist/modules/EliceState.cjs');
+var El = require('../dist/modules/El.cjs');
+var ElDefer = require('../dist/modules/ElDefer.cjs');
 
 
 

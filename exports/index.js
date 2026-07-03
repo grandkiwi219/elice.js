@@ -1,5 +1,5 @@
-import * as elice from '../src/index.js';
+import * as elice from '../dist/modules/index.js';
 
 export default elice;
 
-export * from '../src/index.js';
+export * from '../dist/modules/index.js';
