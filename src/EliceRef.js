@@ -14,16 +14,12 @@ export class EliceRefBase {
     /** 
      * @abstract
      */
-    __connectElice(elice) {
-        
-    }
+    __connectElice(elice) {}
 
     /**
      * @abstract 
      */
-    __disconnectElice(elice) {
-        
-    }
+    __disconnectElice(elice) {}
 }
 
 export class EliceRef {

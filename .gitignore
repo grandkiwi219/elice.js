@@ -1,7 +1,6 @@
 # test area
 test/*
-render.js
-app.js
+etc/*
 
 # personal area
 .vscode/*

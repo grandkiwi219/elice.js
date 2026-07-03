@@ -21,23 +21,39 @@
   "main": "src/index.js",
   "scripts": {
     "test": "node test/index.js",
-    "build:types": "tsc -p tsconfig.types.json"
+    "build": "npx rimraf dist && cross-env BUNDLE=1 MODULE=1 rollup -c && tsc -p tsconfig.types.json",
+    "build:bundles": "npx rimraf dist/bundles && cross-env BUNDLE=1 rollup -c",
+    "build:modules": "npx rimraf dist/modules && cross-env MODULE=1 rollup -c",
+    "build:types": "npx rimraf dist/types && tsc -p tsconfig.types.json"
   },
   "exports": {
     ".": {
-      "types": "./index.dist.d.ts",
-      "import": "./index.dist.js"
+      "types": "./exports/index.d.ts",
+      "import": "./exports/index.js",
+      "require": "./exports/index.cjs",
+      "default": "./exports/index.cjs"
     },
     "./utils": {
-      "types": "./index.utils.d.ts",
-      "import": "./src/utils/index.js"
+      "types": "./exports/utils.d.ts",
+      "import": "./dist/modules/utils/index.js",
+      "require": "./dist/modules/utils/index.cjs",
+      "default": "./dist/modules/utils/index.cjs"
     },
     "./enum": {
       "types": "./dist/types/types/enum.d.ts",
-      "import": "./src/types/enum.js"
+      "import": "./dist/modules/types/enum.js",
+      "require": "./dist/modules/types/enum.cjs",
+      "default": "./dist/modules/types/enum.cjs"
     }
   },
   "peerDependencies": {
     "csstype": "^3.2.3"
+  },
+  "devDependencies": {
+    "@rollup/plugin-terser": "^1.0.0",
+    "cross-env": "^10.1.0",
+    "dotenv": "^17.4.2",
+    "rimraf": "^6.1.3",
+    "rollup": "^4.62.2"
   }
 }
