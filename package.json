@@ -28,13 +28,13 @@
   },
   "exports": {
     ".": {
-      "types": "./exports/index.d.ts",
-      "import": "./exports/index.js",
-      "require": "./exports/index.cjs",
-      "default": "./exports/index.cjs"
+      "types": "./index.dist.d.ts",
+      "import": "./dist/modules/index.js",
+      "require": "./dist/modules/index.cjs",
+      "default": "./dist/modules/index.cjs"
     },
     "./utils": {
-      "types": "./exports/utils.d.ts",
+      "types": "./index.utils.d.ts",
       "import": "./dist/modules/utils/index.js",
       "require": "./dist/modules/utils/index.cjs",
       "default": "./dist/modules/utils/index.cjs"

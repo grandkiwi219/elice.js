@@ -12,7 +12,3 @@ export * from "./EliceState.js";
 
 export * from "./EliceMark.js";
 export * from "./EliceReactor.js";
-
-import * as elice from "./El.js";
-
-export default elice;

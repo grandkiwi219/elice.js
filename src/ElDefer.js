@@ -1,5 +1,5 @@
-import { Elice, EliceComment, EliceNode, EliceText, EliceType } from "./Elice.js";
-import { EliceRenderPosition } from "./types/enum.js";
+import { Elice, EliceComment, EliceNode, EliceText } from "./Elice.js";
+import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { isClient } from "./utils/index.js";
 
 // 컨셉

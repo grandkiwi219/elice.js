@@ -1,8 +1,7 @@
-import { EliceAttribute, EliceClass, EliceProperty, EliceStyle, EliceTag, EliceVisible, EliceXmlNS } from "./EliceProperty.js";
-import { EliceReactor } from "./EliceReactor.js";
+import { EliceAttribute, EliceClass, EliceStyle, EliceTag, EliceVisible, EliceXmlNS } from "./EliceProperty.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
 import { __bindInitValue, __decideRender, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
-import { EliceRenderPosition } from "./types/enum.js";
+import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
 
     /* 우선순위: 하 */
@@ -20,15 +19,6 @@ import { EliceRefList } from "./EliceRef.js";
 // ref, state prop -> 하는 역할 { ref: Elice, enable: true | false } -> true: ref 이용 가능, false: ref 이용 취소
 // state -> Set 이용
 
-/**
- * @enum {number}
- */
-export const EliceType = {
-    EliceNode: -1,
-    Elice: 1,
-    EliceText: 2,
-    EliceComment: 3
-}
 
 /**
  * @template {AllowedNode} T

@@ -15,3 +15,13 @@ export const EliceRenderPosition = {
     beforeend: 3,
     afterend: 4
 }
+
+/**
+ * @enum {number}
+ */
+export const EliceType = {
+    EliceNode: -1,
+    Elice: 1,
+    EliceText: 2,
+    EliceComment: 3
+}

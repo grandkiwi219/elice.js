@@ -24,7 +24,7 @@ const banner = (format) => chunk => {
   const date = new Date();
   const moduleName = chunk.fileName.split('/')[0] || '';
   return `/**
- * Anime.js${moduleName.includes('.') ? '' : ' - ' + moduleName} - ${format}
+ * elice.js${moduleName.includes('.') ? '' : ' - ' + moduleName} - ${format}
  * @version v${pkg.version}
  * @license MIT
  * @copyright ${date.getFullYear()} - grand kiwi
