@@ -19,7 +19,9 @@
   "license": "MIT",
   "author": "grand kiwi",
   "type": "module",
-  "main": "src/index.js",
+  "main": "./dist/modules/index.cjs",
+  "module": "./dist/modules/index.js",
+  "types": "./index.dist.d.ts",
   "scripts": {
     "test": "node test/index.js",
     "build": "npx rimraf dist && cross-env BUNDLE=1 MODULE=1 rollup -c && tsc -p tsconfig.types.json",
@@ -28,6 +30,7 @@
     "build:types": "npx rimraf dist/types && tsc -p tsconfig.types.json"
   },
   "exports": {
+    "./package.json": "./package.json",
     ".": {
       "types": "./index.dist.d.ts",
       "import": "./dist/modules/index.js",
