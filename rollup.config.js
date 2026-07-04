@@ -20,14 +20,14 @@ console.log(__BUNDLE__, process.env.BUNDLE, __MODULE__, process.env.MODULE);
 
 const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
 
-const banner = (format) => chunk => {
+const banner = (format, content) => chunk => {
   const date = new Date();
   const moduleName = chunk.fileName.split('/')[0] || '';
   return `/**
- * elice.js${moduleName.includes('.') ? '' : ' - ' + moduleName} - ${format}
+ * ${pkg.name}${moduleName.includes('.') ? '' : ' - ' + moduleName} - ${format}
  * @version v${pkg.version}
  * @license MIT
- * @copyright ${date.getFullYear()} - grand kiwi
+ * @copyright ${date.getFullYear()} - grand kiwi${content || ''}
  */
 `
 }
@@ -61,13 +61,8 @@ if (__MODULE__) {
 
 if (__BUNDLE__) {
 
-  const minify = terser({
-    ecma: 2022,
-    compress: { passes: 10, module: true },
-    mangle: true
-  });
-
   const cleanup = terser({
+    ecma: 2022,
     compress: false,
     mangle: false,
     format: {
@@ -86,12 +81,35 @@ if (__BUNDLE__) {
     plugins: [cleanup],
   });
 
+  const escapeRegExp = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const safePkgName = escapeRegExp(pkg.name);
+  const pkgLicenseRegex = new RegExp(`(?=[\\s\\S]*${safePkgName})(?=[\\s\\S]*@license)`, 'i');
+
+  const minify = terser({
+    ecma: 2022,
+    compress: { passes: 10, module: true },
+    mangle: {
+      properties: {
+        regex: /^\$__/,
+        keep_quoted: true
+      }
+    },
+    format: {
+      comments: pkgLicenseRegex
+    }
+  });
+
+  const extra_banner_content = `
+ *
+ * For additional licenses
+ * @see ${pkg.extraLicense}.`;
+
   tasks.push({
     input: 'src/index.js',
     output: [
-      { file: 'dist/bundles/elice.esm.min.js', format: 'esm', name: 'elice', banner: banner('ESM minified bundle') },
-      { file: 'dist/bundles/elice.umd.min.js', format: 'umd', name: 'elice', banner: banner('UMD minified bundle') },
-      { file: 'dist/bundles/elice.iife.min.js', format: 'iife', name: 'window', extend: true, banner: banner('IIFE minified bundle') }
+      { file: 'dist/bundles/elice.esm.min.js', format: 'esm', name: 'elice', banner: banner('ESM minified bundle', extra_banner_content) },
+      { file: 'dist/bundles/elice.umd.min.js', format: 'umd', name: 'elice', banner: banner('UMD minified bundle', extra_banner_content) },
+      { file: 'dist/bundles/elice.iife.min.js', format: 'iife', name: 'window', extend: true, banner: banner('IIFE minified bundle', extra_banner_content) }
     ],
     plugins: [minify],
   });

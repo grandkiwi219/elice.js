@@ -8,6 +8,7 @@
     "ui"
   ],
   "homepage": "https://github.com/grandkiwi219/elice.js#readme",
+  "extraLicense": "https://github.com/grandkiwi219/elice.js/blob/master/src/utils/converter.js#L39",
   "bugs": {
     "url": "https://github.com/grandkiwi219/elice.js/issues"
   },

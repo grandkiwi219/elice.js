@@ -1,4 +1,4 @@
-import { Elice, EliceComment, EliceText } from "./Elice.js";
+import { EliceNode, Elice, EliceComment, EliceText } from "./Elice.js";
 
 
 /**
@@ -45,27 +45,7 @@ export function el(tag = undefined, attributes = {}) {
  * @returns {ElContent<EliceText>}
  */
 export function txt(content = undefined, attributes = {}) {
-    const processor = new EliceText(content, attributes);
-
-    const result = () => undefined;
-
-    // --- 
-
-    Object.defineProperty(result, 'elice', {
-        get() {
-            return processor;
-        }
-    });
-
-    Object.defineProperty(result, 'node', {
-        get() {
-            return processor.connected_node;
-        }
-    });
-
-    // ---
-
-    return result;
+    return createContent(EliceText, content, attributes);
 }
 
 /**
@@ -74,7 +54,20 @@ export function txt(content = undefined, attributes = {}) {
  * @returns {ElContent<EliceComment>}
  */
 export function cmt(content = undefined, attributes = {}) {
-    const processor = new EliceComment(content, attributes);
+    return createContent(EliceComment, content, attributes);
+}
+
+
+
+/**
+ * @template {EliceNode} T
+ * @param {new (content: AllowedEliceType, attributes: EliceContentAttributes) => T} elice
+ * @param {AllowedEliceType} [content=undefined]
+ * @param {EliceContentAttributes} [attributes={}] 
+ * @returns {ElContent<T>}
+ */
+function createContent(elice, content = undefined, attributes = {}) {
+    const processor = new elice(content, attributes);
 
     const result = () => undefined;
 

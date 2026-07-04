@@ -1,23 +1,20 @@
 import { EliceAttribute, EliceClass, EliceStyle, EliceTag, EliceVisible, EliceXmlNS } from "./EliceProperty.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
-import { __bindInitValue, __decideRender, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
+import { __bindInitValue, __decideRender, __decideXmlNS, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
 
-    /* 우선순위: 하 */
-
 // NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
+
+    /* 우선순위: 하 */
 
 // TODO: 자식이 부모의 xmlns 따라가게 하기
 
     /* 우선순위: 상 */
 
-// TODO: EliceNode -> 데이터 이전 method
+// TODO: EliceNode -> 데이터 이전 method?
 
 // children 에게 isMounted = true 하고 이벤트 온 하도록 하는 거 만들기?
-
-// ref, state prop -> 하는 역할 { ref: Elice, enable: true | false } -> true: ref 이용 가능, false: ref 이용 취소
-// state -> Set 이용
 
 
 /**
@@ -94,7 +91,6 @@ export class EliceNode {
     ) {
 
         this.refs.init(refs);
-
         this.visible = __bindInitValue(visible, EliceVisible);
     }
 
@@ -136,7 +132,7 @@ export class EliceNode {
      *  target: "connected_node" | "__visible_cached_node" 
      * }}
      */
-    __getReloadedVisible() {
+    $__getReloadedVisible() {
         const visibleIsChanged = this.visible.updateValue();
 
         const visible = this.visible.getValue();
@@ -190,12 +186,12 @@ export class EliceNode {
         this.connected_node = this.__visible_cached_node;
         this.__visible_cached_node = undefined;
 
-        this.__showLogic();
+        this.$__showLogic();
     }
     /**
      * @protected
      */
-    __showLogic() {
+    $__showLogic() {
 
         if (this.parent) {
             this.#reappend();
@@ -215,7 +211,7 @@ export class EliceNode {
         /* @ts-ignore */
         this.visible._value = false;
 
-        this.__hideLogic();
+        this.$__hideLogic();
 
         this.__visible_cached_node = this.connected_node;
         this.connected_node = undefined;
@@ -223,7 +219,7 @@ export class EliceNode {
     /**
      * @protected
      */
-    __hideLogic() {
+    $__hideLogic() {
 
         if (this.parent) {
             this.#rehide();
@@ -377,7 +373,7 @@ export class EliceNode {
     cleanup(_progressive = false) {
         unregisterInParent: if (!_progressive && this.parent) {
             if (this.connected_node) 
-                this.__hideLogic();
+                this.$__hideLogic();
 
             if (this.children_index > -1) {
                 break unregisterInParent;
@@ -1025,7 +1021,6 @@ export class Elice extends EliceNode {
 
 
     /**
-     * 
      * @param {AllowedEliceChild} child 
      * @param {number} child_index 
      * @param {number} dynamic_index 
@@ -1136,7 +1131,7 @@ export class Elice extends EliceNode {
             }
         }
 
-        const connected_node = EliceTag.__generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
+        const connected_node = __generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
 
         if (connected_node) {
             this.#drawing(connected_node);
@@ -1170,7 +1165,7 @@ export class Elice extends EliceNode {
         const {
             visible,
             target
-        } = this.__getReloadedVisible();
+        } = this.$__getReloadedVisible();
 
         if (this.tag.updateValue()) {
 
@@ -1202,8 +1197,11 @@ export class Elice extends EliceNode {
         this.xmlns.updateValue();
         this.#__setupForTag();
 
-        const new_connected_node = EliceTag
-            .__generateElement(this.tag.getValue(), this.__tag_is_HTMLElement, this.xmlns.getURI());
+        const new_connected_node = __generateElement(
+            this.tag.getValue(), 
+            this.__tag_is_HTMLElement, 
+            this.xmlns.getURI()
+        );
 
         if (new_connected_node) {
 
@@ -1233,13 +1231,13 @@ export class Elice extends EliceNode {
             else {
                 this.#__attachChildren(new_connected_node);
 
-                this.__showLogic();
+                this.$__showLogic();
             }
 
             this.#__cleanupGarbage();
         }
         else {
-            this.__hideLogic();
+            this.$__hideLogic();
 
             this.connected_node
                 = this.__visible_cached_node 
@@ -1612,7 +1610,7 @@ export class Elice extends EliceNode {
         switch (typeof tag_v) {
             case "string": {
                 this.__tag_is_HTMLElement = false;
-                tmp_xmlns = EliceTag.__decideXmlNS(tag_v);
+                tmp_xmlns = __decideXmlNS(tag_v);
                 break;
             }
 
@@ -1661,11 +1659,12 @@ export class Elice extends EliceNode {
 
 
 /**
- * @extends {EliceNode<Text>}
+ * @template {Text | Comment} T
+ * @extends {EliceNode<T>}
  */
-export class EliceText extends EliceNode {
+export class EliceContent extends EliceNode {
 
-    type = EliceType.EliceText;
+    type = EliceType.EliceContent;
 
     /** @type {EliceAttribute} */
     content;
@@ -1709,10 +1708,10 @@ export class EliceText extends EliceNode {
         let connected_node;
 
         if (this.__content_is_Node) {
-            connected_node = /** @type {Text} */(content_v);
+            connected_node = /** @type {T} */(content_v);
         }
         else {
-            connected_node = document.createTextNode(content_v);
+            connected_node = this.$__generateNode(content_v);
         }
 
         if (this.visible.getValue()) {
@@ -1734,14 +1733,14 @@ export class EliceText extends EliceNode {
     reload() {
         super.reload();
 
-        const visible_state = this.__getReloadedVisible();
+        const visible_state = this.$__getReloadedVisible();
 
 
         if (this.content.updateValue()) {
             this.#reloadTrue(visible_state);
         }
         else if (visible_state.visible) {
-            this.__showLogic();
+            this.$__showLogic();
         }
     }
     /**
@@ -1769,11 +1768,11 @@ export class EliceText extends EliceNode {
             if (node) {
                 node.textContent = val.textContent;
                 if (visible && !node.isConnected)
-                    this.__showLogic();
+                    this.$__showLogic();
             }
             else {
                 this[target] = val;
-                if (visible) this.__showLogic();
+                if (visible) this.$__showLogic();
             }
     
             return;
@@ -1782,48 +1781,48 @@ export class EliceText extends EliceNode {
         if (node) {
             node.textContent = val;
             if (visible && !node.isConnected)
-                this.__showLogic();
+                this.$__showLogic();
         }
         else if (this.__visible_cached_node) {
             this.__visible_cached_node.textContent = val;
-            this.connected_node = /** @type {Text} */(this.__visible_cached_node);
-            if (visible) this.__showLogic();
+            this.connected_node = /** @type {T} */(this.__visible_cached_node);
+            if (visible) this.$__showLogic();
         }
         else {
-            this[target] = document.createTextNode(val);
-            if (visible) this.__showLogic();
+            this[target] = this.$__generateNode(val);
+            if (visible) this.$__showLogic();
         }
     }
 
     redrawing() {
         if (this.isHidden()) return;
 
-        /** @type {Text} */(this.connected_node).textContent = this.content.getValue();
+        /** @type {T} */(this.connected_node).textContent = this.content.getValue();
     }
 
     /**
      * @returns {string} 
      */
     toHtml() {
-        return EliceText.#__toHtml(this);
+        return EliceContent.#__toHtml(this, this.$__generateHtml);
     }
     /**
-     * @type {(elice_txt: EliceText) => string}
+     * @type {(elice_content: EliceContent, generateHtml: (content: any) => string) => string}
      */
     static #__toHtml = isServer
-        ? function(elice_txt) {
-            return elice_txt.isHidden()
+        ? function(elice_content, generateHtml) {
+            return elice_content.isHidden()
                 ? ''
-                : convertToEscape(elice_txt.content.getValue());
+                : generateHtml(convertToEscape(elice_content.content.getValue()));
         }
-        : function(elice_txt) {
-            if (elice_txt.isHidden())
+        : function(elice_content, generateHtml) {
+            if (elice_content.isHidden())
                 return '';
 
-            if (elice_txt.__content_is_Node) 
-                return convertToEscape(/** @type {Text} */(elice_txt.connected_node).textContent);
+            if (elice_content.__content_is_Node) 
+                return generateHtml(convertToEscape(/** @type {Text | Comment} */(elice_content.connected_node).textContent));
 
-            return convertToEscape(elice_txt.content.getValue());
+            return generateHtml(convertToEscape(elice_content.content.getValue()));
         };
 
     /**
@@ -1832,7 +1831,7 @@ export class EliceText extends EliceNode {
      */
     cleanup(remove_node = this.connected_node, _progressive) {
         if (remove_node && isClient)
-            /** @type {Text} */(this.connected_node).remove();
+            /** @type {T} */(this.connected_node).remove();
 
         this.content.cleanup(); 
 
@@ -1845,22 +1844,56 @@ export class EliceText extends EliceNode {
         if (typeof val === "object") {
             
             if (isServer)
-                throw new Error("Error! Need Text Node");
+                throw new Error(`Error! Need ${this.$__nodeType} Node`);
     
             if (val === null) {
                 this.__content_is_Node = false;
             }
-            else if (val instanceof Text) {
+            else if (val instanceof this.$__nodeClass) {
                 this.__content_is_Node = true;
             }
             else {
-                throw new Error("Need Text Node");
+                throw new Error(`Need ${this.$__nodeType} Node`);
             }
     
             return;
         }
 
         this.__content_is_Node = false;
+    }
+
+
+    /** 
+     * @abstract
+     * @protected 
+     */
+    $__nodeType = 'Text';
+
+    /** 
+     * @abstract
+     * @protected
+     * @type {new (data?: string | undefined) => Text | Comment}
+     */
+    $__nodeClass = Text;
+
+    /**
+     * @abstract
+     * @protected
+     * @param {*} content 
+     * @returns {T}
+     */
+    $__generateNode(content) {
+        return /** @type {T} */(document.createTextNode(content));
+    }
+
+    /**
+     * @abstract
+     * @protected
+     * @param {*} content
+     * @returns {string} 
+     */
+    $__generateHtml(content) {
+        return content;
     }
 }
 
@@ -1869,205 +1902,39 @@ export class EliceText extends EliceNode {
 
 
 /**
- * @extends {EliceNode<Comment>}
+ * @extends {EliceContent<Text>}
  */
-export class EliceComment extends EliceNode {
+export class EliceText extends EliceContent {
+
+    type = EliceType.EliceText;
+}
+
+
+
+
+
+/**
+ * @extends {EliceContent<Comment>}
+ */
+export class EliceComment extends EliceContent {
 
     type = EliceType.EliceComment;
 
-    /** @type {EliceAttribute} */
-    content;
-    __content_is_Node = false;
+    $__nodeType = 'Comment';
 
-    /**
-     * @param {any} content 
-     * @param {EliceContentAttributes} [attributes] 
-     */
-    constructor(content, attributes = {}) {
+    $__nodeClass = Comment;
 
-        const {
-            on = {},
-            refs,
-            visible
-        } = attributes;
-
-        super({ refs, visible }, on);
-
-        this.content = __bindInitValue(content, EliceAttribute);
-        this.#setContentType();
-    }
-
-    isHidden() {
-        const v = this.content.getValue();
-
-        return !this.visible.getValue() || v === undefined || v === null;
+    $__generateNode(content) {
+        return document.createComment(content);
     }
 
     /**
-     * @param {HTMLElement | Element | Text | Comment | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
-     * @param {number} [position=EliceRenderPosition.beforeend] 
-     * @param {boolean} [_storing=true] 
+     * @abstract
+     * @protected
+     * @param {*} content
+     * @returns {string} 
      */
-    render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
-        const content_v = this.content.getValue();
-
-        if (content_v === undefined || content_v === null)
-            return;
-
-        let connected_node;
-
-        if (this.__content_is_Node) {
-            connected_node = /** @type {Comment} */(content_v);
-        }
-        else {
-            connected_node = document.createComment(content_v);
-        }
-
-        if (this.visible.getValue()) {
-            this.connected_node = connected_node;
-            __decideRender(this, renderTarget, position);
-        }
-        else 
-            this.__visible_cached_node = connected_node;
-
-        if (_storing)
-            /* @ts-ignore */
-            this.__rendered_target = renderTarget,
-            this.__rendered_position = position;
-
-        this.isMounted = true;
-        // mount event dispatch
-    }
-
-    redrawing() {
-        if (this.isHidden()) return;
-
-        /** @type {Comment} */(this.connected_node).textContent = this.content.getValue();
-    }
-
-    reload() {
-        super.reload();
-
-        const visible_state = this.__getReloadedVisible();
-
-
-        if (this.content.updateValue()) {
-            this.#reloadTrue(visible_state);
-        }
-        else if (visible_state.visible) {
-            this.__showLogic();
-        }
-    }
-    /**
-     * @param {{ 
-     *  visible: boolean, 
-     *  target: "connected_node" | "__visible_cached_node" 
-     * }} visible 
-     */
-    #reloadTrue({ visible, target }) {
-        this.#setContentType();
-    
-        const val = this.content.getValue();
-    
-        if (val === undefined || val === null) {
-    
-            this.hide();
-    
-            return;
-        }
-    
-        const node = this[target];
-    
-        if (this.__content_is_Node) {
-    
-            if (node) {
-                node.textContent = val.textContent;
-                if (visible && !node.isConnected)
-                    this.__showLogic();
-            }
-            else {
-                this[target] = val;
-                if (visible) this.__showLogic();
-            }
-    
-            return;
-        }
-    
-        if (node) {
-            node.textContent = val;
-            if (visible && !node.isConnected)
-                this.__showLogic();
-        }
-        else if (this.__visible_cached_node) {
-            this.__visible_cached_node.textContent = val;
-            this.connected_node = /** @type {Comment} */(this.__visible_cached_node);
-            if (visible) this.__showLogic();
-        }
-        else {
-            this[target] = document.createComment(val);
-            if (visible) this.__showLogic();
-        }
-    }
-
-    /**
-     * @returns {string}
-     */
-    toHtml() {
-        return EliceComment.#__toHtml(this);
-    }
-    /**
-     * @type {(elice_cmt: EliceComment) => string}
-     */
-    static #__toHtml = isServer
-        ? function(elice_cmt) {
-            return elice_cmt.isHidden()
-                ? ''
-                : '<!--' + convertToEscape(elice_cmt.content.getValue()) + '-->';
-        }
-        : function(elice_cmt) {
-            if (elice_cmt.isHidden())
-                return '';
-
-            if (elice_cmt.__content_is_Node) 
-                return '<!--' + convertToEscape(/** @type {Comment} */(elice_cmt.connected_node).textContent) + '-->';
-
-            return '<!--' + convertToEscape(elice_cmt.content.getValue()) + '-->';
-        };
-
-    /**
-     * @param {boolean | AllowedNode | undefined} [remove_node] remove this child
-     * @param {boolean} [_progressive] progressive cleanup with parent, sibling
-     */
-    cleanup(remove_node = this.connected_node, _progressive) {
-        if (remove_node && isClient)
-            /** @type {Comment} */(this.connected_node).remove();
-
-        this.content.cleanup(); 
-
-        super.cleanup(_progressive);
-    }
-    
-    #setContentType() {
-        const val = this.content.getValue();
-
-        if (typeof val === "object") {
-            
-            if (isServer)
-                throw new Error("Error! Need Comment Node");
-    
-            if (val === null) {
-                this.__content_is_Node = false;
-            }
-            else if (val instanceof Comment) {
-                this.__content_is_Node = true;
-            }
-            else {
-                throw new Error("Need Comment Node");
-            }
-    
-            return;
-        }
-
-        this.__content_is_Node = false;
+    $__generateHtml(content) {
+        return '<!--' + content + '-->';
     }
 }

@@ -32,3 +32,20 @@ export function __decideRender(elice, renderTarget, position = EliceRenderPositi
             break;
     }
 }
+
+/**
+ * @param {string} tag 
+ * @returns {EliceXmlNSValue | undefined}
+ */
+export function __decideXmlNS(tag) {
+    /** @type {EliceXmlNSValue | undefined} */
+    let tmp_xmlns = undefined;
+
+    switch (tag) {
+        case "svg":
+            tmp_xmlns = "SVG";
+            break;
+    }
+
+    return tmp_xmlns;
+}

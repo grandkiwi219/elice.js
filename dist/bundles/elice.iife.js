@@ -314,28 +314,6 @@
         constructor(value, generator) {
             super(value, generator);
         }
-        static __decideXmlNS(tag) {
-            let tmp_xmlns = undefined;
-            switch (tag) {
-              case "svg":
-                tmp_xmlns = "SVG";
-                break;
-            }
-            return tmp_xmlns;
-        }
-        static __generateElement(tag, __tag_is_HTMLElement, xmlns) {
-            if (__tag_is_HTMLElement) {
-                return tag;
-            }
-            if (typeof tag === "string") {
-                if (xmlns) {
-                    return document.createElementNS(xmlns, tag);
-                } else {
-                    return document.createElement(tag);
-                }
-            }
-            return undefined;
-        }
     }
     class EliceVisible extends EliceProperty {
         _value=false;
@@ -426,6 +404,7 @@
         afterend: 4
     };
     const EliceType = {
+        EliceContent: -2,
         EliceNode: -1,
         Elice: 1,
         EliceText: 2,
@@ -450,6 +429,15 @@
             break;
         }
     }
+    function __decideXmlNS(tag) {
+        let tmp_xmlns = undefined;
+        switch (tag) {
+          case "svg":
+            tmp_xmlns = "SVG";
+            break;
+        }
+        return tmp_xmlns;
+    }
     function __bindInitValue(value, ElProp) {
         let val, fn;
         if (typeof value === "function") {
@@ -460,6 +448,19 @@
             fn = undefined;
         }
         return new ElProp(val, fn);
+    }
+    function __generateElement(tag, __tag_is_HTMLElement, xmlns) {
+        if (__tag_is_HTMLElement) {
+            return tag;
+        }
+        if (typeof tag === "string") {
+            if (xmlns) {
+                return document.createElementNS(xmlns, tag);
+            } else {
+                return document.createElement(tag);
+            }
+        }
+        return undefined;
     }
     function createRef() {
         return new EliceRef;
@@ -551,10 +552,10 @@
         __visible_cached_node=undefined;
         __rendered_target=undefined;
         __rendered_position=EliceRenderPosition.beforeend;
-        constructor({refs: refs = [], visible: visible = true} = {
+        constructor({refs = [], visible = true} = {
             refs: [],
             visible: true
-        }, {mount: mount, unmount: unmount, update: update} = {
+        }, {mount, unmount, update} = {
             mount: undefined,
             unmount: undefined,
             update: undefined
@@ -571,7 +572,7 @@
         reload() {
             this.refs.update();
         }
-        __getReloadedVisible() {
+        $__getReloadedVisible() {
             const visibleIsChanged = this.visible.updateValue();
             const visible = this.visible.getValue();
             if (visibleIsChanged) {
@@ -581,7 +582,7 @@
                 } else this.hide();
             }
             return {
-                visible: visible,
+                visible,
                 target: visible ? "connected_node" : "__visible_cached_node"
             };
         }
@@ -595,9 +596,9 @@
             }
             this.connected_node = this.__visible_cached_node;
             this.__visible_cached_node = undefined;
-            this.__showLogic();
+            this.$__showLogic();
         }
-        __showLogic() {
+        $__showLogic() {
             if (this.parent) {
                 this.#reappend();
             } else if (this.__rendered_target) {
@@ -610,11 +611,11 @@
         hide() {
             if (!this.connected_node) return;
             this.visible._value = false;
-            this.__hideLogic();
+            this.$__hideLogic();
             this.__visible_cached_node = this.connected_node;
             this.connected_node = undefined;
         }
-        __hideLogic() {
+        $__hideLogic() {
             if (this.parent) {
                 this.#rehide();
             } else if (this.__rendered_target) {
@@ -657,7 +658,7 @@
         }
         cleanup(_progressive = false) {
             unregisterInParent: if (!_progressive && this.parent) {
-                if (this.connected_node) this.__hideLogic();
+                if (this.connected_node) this.$__hideLogic();
                 if (this.children_index > -1) {
                     break unregisterInParent;
                 }
@@ -690,15 +691,15 @@
             this.#__garbageChildren = [];
         }
         constructor(tag, attributes = {}) {
-            const {xmlns: xmlns, style: style, className: className, on: on = {}, refs: refs, data: data = {}, visible: visible = true, ...attributes$} = attributes;
-            const {mount: mount, unmount: unmount, update: update, ...on$} = on;
+            const {xmlns, style, className, on = {}, refs, data = {}, visible = true, ...attributes$} = attributes;
+            const {mount, unmount, update, ...on$} = on;
             super({
-                refs: refs,
-                visible: visible
+                refs,
+                visible
             }, {
-                mount: mount,
-                unmount: unmount,
-                update: update
+                mount,
+                unmount,
+                update
             });
             this.tag = __bindInitValue(tag, EliceTag);
             this.style = __bindInitValue(style, EliceStyle);
@@ -973,7 +974,7 @@
                     }
                 }
             }
-            const connected_node = EliceTag.__generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
+            const connected_node = __generateElement(tag_v, this.__tag_is_HTMLElement, this.xmlns.getURI());
             if (connected_node) {
                 this.#drawing(connected_node);
                 connected_node.appendChild(fragment);
@@ -987,7 +988,7 @@
         }
         reload() {
             super.reload();
-            const {visible: visible, target: target} = this.__getReloadedVisible();
+            const {visible, target} = this.$__getReloadedVisible();
             if (this.tag.updateValue()) {
                 this.#__replaceElement(visible, target);
             } else if (this.connected_node) {
@@ -997,7 +998,7 @@
         #__replaceElement(visible, target) {
             this.xmlns.updateValue();
             this.#__setupForTag();
-            const new_connected_node = EliceTag.__generateElement(this.tag.getValue(), this.__tag_is_HTMLElement, this.xmlns.getURI());
+            const new_connected_node = __generateElement(this.tag.getValue(), this.__tag_is_HTMLElement, this.xmlns.getURI());
             if (new_connected_node) {
                 this.className.updateValue();
                 this.style.updateValue();
@@ -1016,11 +1017,11 @@
                     this.#__attachChildren(new_connected_node);
                 } else {
                     this.#__attachChildren(new_connected_node);
-                    this.__showLogic();
+                    this.$__showLogic();
                 }
                 this.#__cleanupGarbage();
             } else {
-                this.__hideLogic();
+                this.$__hideLogic();
                 this.connected_node = this.__visible_cached_node = undefined;
             }
         }
@@ -1056,7 +1057,7 @@
         #__reloadChildren() {
             const dynamics = this.__dynamicChildren;
             for (let i = 0; i < dynamics.length; i++) {
-                const {index: index, generator: generator} = dynamics[i];
+                const {index, generator} = dynamics[i];
                 const base_last_child = this.#__temp_child = this.#__findPrevChildBy(index);
                 const result = this.__identifyDynamicChild(generator(), index, i);
                 const oldChildren = this.children[index];
@@ -1217,7 +1218,7 @@
               case "string":
                 {
                     this.__tag_is_HTMLElement = false;
-                    tmp_xmlns = EliceTag.__decideXmlNS(tag_v);
+                    tmp_xmlns = __decideXmlNS(tag_v);
                     break;
                 }
 
@@ -1252,15 +1253,15 @@
             if (tmp_xmlns && !this.xmlns.getValue()) this.xmlns.setValue(tmp_xmlns);
         }
     }
-    class EliceText extends EliceNode {
-        type=EliceType.EliceText;
+    class EliceContent extends EliceNode {
+        type=EliceType.EliceContent;
         content;
         __content_is_Node=false;
         constructor(content, attributes = {}) {
-            const {on: on = {}, refs: refs, visible: visible} = attributes;
+            const {on = {}, refs, visible} = attributes;
             super({
-                refs: refs,
-                visible: visible
+                refs,
+                visible
             }, on);
             this.content = __bindInitValue(content, EliceAttribute);
             this.#setContentType();
@@ -1276,7 +1277,7 @@
             if (this.__content_is_Node) {
                 connected_node = content_v;
             } else {
-                connected_node = document.createTextNode(content_v);
+                connected_node = this.$__generateNode(content_v);
             }
             if (this.visible.getValue()) {
                 this.connected_node = connected_node;
@@ -1287,14 +1288,14 @@
         }
         reload() {
             super.reload();
-            const visible_state = this.__getReloadedVisible();
+            const visible_state = this.$__getReloadedVisible();
             if (this.content.updateValue()) {
                 this.#reloadTrue(visible_state);
             } else if (visible_state.visible) {
-                this.__showLogic();
+                this.$__showLogic();
             }
         }
-        #reloadTrue({visible: visible, target: target}) {
+        #reloadTrue({visible, target}) {
             this.#setContentType();
             const val = this.content.getValue();
             if (val === undefined || val === null) {
@@ -1305,23 +1306,23 @@
             if (this.__content_is_Node) {
                 if (node) {
                     node.textContent = val.textContent;
-                    if (visible && !node.isConnected) this.__showLogic();
+                    if (visible && !node.isConnected) this.$__showLogic();
                 } else {
                     this[target] = val;
-                    if (visible) this.__showLogic();
+                    if (visible) this.$__showLogic();
                 }
                 return;
             }
             if (node) {
                 node.textContent = val;
-                if (visible && !node.isConnected) this.__showLogic();
+                if (visible && !node.isConnected) this.$__showLogic();
             } else if (this.__visible_cached_node) {
                 this.__visible_cached_node.textContent = val;
                 this.connected_node = this.__visible_cached_node;
-                if (visible) this.__showLogic();
+                if (visible) this.$__showLogic();
             } else {
-                this[target] = document.createTextNode(val);
-                if (visible) this.__showLogic();
+                this[target] = this.$__generateNode(val);
+                if (visible) this.$__showLogic();
             }
         }
         redrawing() {
@@ -1329,14 +1330,14 @@
             this.connected_node.textContent = this.content.getValue();
         }
         toHtml() {
-            return EliceText.#__toHtml(this);
+            return EliceContent.#__toHtml(this, this.$__generateHtml);
         }
-        static #__toHtml=isServer ? function(elice_txt) {
-            return elice_txt.isHidden() ? "" : convertToEscape(elice_txt.content.getValue());
-        } : function(elice_txt) {
-            if (elice_txt.isHidden()) return "";
-            if (elice_txt.__content_is_Node) return convertToEscape(elice_txt.connected_node.textContent);
-            return convertToEscape(elice_txt.content.getValue());
+        static #__toHtml=isServer ? function(elice_content, generateHtml) {
+            return elice_content.isHidden() ? "" : generateHtml(convertToEscape(elice_content.content.getValue()));
+        } : function(elice_content, generateHtml) {
+            if (elice_content.isHidden()) return "";
+            if (elice_content.__content_is_Node) return generateHtml(convertToEscape(elice_content.connected_node.textContent));
+            return generateHtml(convertToEscape(elice_content.content.getValue()));
         };
         cleanup(remove_node = this.connected_node, _progressive) {
             if (remove_node && isClient) this.connected_node.remove();
@@ -1346,124 +1347,39 @@
         #setContentType() {
             const val = this.content.getValue();
             if (typeof val === "object") {
-                if (isServer) throw new Error("Error! Need Text Node");
+                if (isServer) throw new Error(`Error! Need ${this.$__nodeType} Node`);
                 if (val === null) {
                     this.__content_is_Node = false;
-                } else if (val instanceof Text) {
+                } else if (val instanceof this.$__nodeClass) {
                     this.__content_is_Node = true;
                 } else {
-                    throw new Error("Need Text Node");
+                    throw new Error(`Need ${this.$__nodeType} Node`);
                 }
                 return;
             }
             this.__content_is_Node = false;
+        }
+        $__nodeType="Text";
+        $__nodeClass=Text;
+        $__generateNode(content) {
+            return document.createTextNode(content);
+        }
+        $__generateHtml(content) {
+            return content;
         }
     }
-    class EliceComment extends EliceNode {
+    class EliceText extends EliceContent {
+        type=EliceType.EliceText;
+    }
+    class EliceComment extends EliceContent {
         type=EliceType.EliceComment;
-        content;
-        __content_is_Node=false;
-        constructor(content, attributes = {}) {
-            const {on: on = {}, refs: refs, visible: visible} = attributes;
-            super({
-                refs: refs,
-                visible: visible
-            }, on);
-            this.content = __bindInitValue(content, EliceAttribute);
-            this.#setContentType();
+        $__nodeType="Comment";
+        $__nodeClass=Comment;
+        $__generateNode(content) {
+            return document.createComment(content);
         }
-        isHidden() {
-            const v = this.content.getValue();
-            return !this.visible.getValue() || v === undefined || v === null;
-        }
-        render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
-            const content_v = this.content.getValue();
-            if (content_v === undefined || content_v === null) return;
-            let connected_node;
-            if (this.__content_is_Node) {
-                connected_node = content_v;
-            } else {
-                connected_node = document.createComment(content_v);
-            }
-            if (this.visible.getValue()) {
-                this.connected_node = connected_node;
-                __decideRender(this, renderTarget, position);
-            } else this.__visible_cached_node = connected_node;
-            if (_storing) this.__rendered_target = renderTarget, this.__rendered_position = position;
-            this.isMounted = true;
-        }
-        redrawing() {
-            if (this.isHidden()) return;
-            this.connected_node.textContent = this.content.getValue();
-        }
-        reload() {
-            super.reload();
-            const visible_state = this.__getReloadedVisible();
-            if (this.content.updateValue()) {
-                this.#reloadTrue(visible_state);
-            } else if (visible_state.visible) {
-                this.__showLogic();
-            }
-        }
-        #reloadTrue({visible: visible, target: target}) {
-            this.#setContentType();
-            const val = this.content.getValue();
-            if (val === undefined || val === null) {
-                this.hide();
-                return;
-            }
-            const node = this[target];
-            if (this.__content_is_Node) {
-                if (node) {
-                    node.textContent = val.textContent;
-                    if (visible && !node.isConnected) this.__showLogic();
-                } else {
-                    this[target] = val;
-                    if (visible) this.__showLogic();
-                }
-                return;
-            }
-            if (node) {
-                node.textContent = val;
-                if (visible && !node.isConnected) this.__showLogic();
-            } else if (this.__visible_cached_node) {
-                this.__visible_cached_node.textContent = val;
-                this.connected_node = this.__visible_cached_node;
-                if (visible) this.__showLogic();
-            } else {
-                this[target] = document.createComment(val);
-                if (visible) this.__showLogic();
-            }
-        }
-        toHtml() {
-            return EliceComment.#__toHtml(this);
-        }
-        static #__toHtml=isServer ? function(elice_cmt) {
-            return elice_cmt.isHidden() ? "" : "\x3c!--" + convertToEscape(elice_cmt.content.getValue()) + "--\x3e";
-        } : function(elice_cmt) {
-            if (elice_cmt.isHidden()) return "";
-            if (elice_cmt.__content_is_Node) return "\x3c!--" + convertToEscape(elice_cmt.connected_node.textContent) + "--\x3e";
-            return "\x3c!--" + convertToEscape(elice_cmt.content.getValue()) + "--\x3e";
-        };
-        cleanup(remove_node = this.connected_node, _progressive) {
-            if (remove_node && isClient) this.connected_node.remove();
-            this.content.cleanup();
-            super.cleanup(_progressive);
-        }
-        #setContentType() {
-            const val = this.content.getValue();
-            if (typeof val === "object") {
-                if (isServer) throw new Error("Error! Need Comment Node");
-                if (val === null) {
-                    this.__content_is_Node = false;
-                } else if (val instanceof Comment) {
-                    this.__content_is_Node = true;
-                } else {
-                    throw new Error("Need Comment Node");
-                }
-                return;
-            }
-            this.__content_is_Node = false;
+        $__generateHtml(content) {
+            return "\x3c!--" + content + "--\x3e";
         }
     }
     function el(tag = undefined, attributes = {}) {
@@ -1485,22 +1401,13 @@
         return appendChildren;
     }
     function txt(content = undefined, attributes = {}) {
-        const processor = new EliceText(content, attributes);
-        const result = () => undefined;
-        Object.defineProperty(result, "elice", {
-            get() {
-                return processor;
-            }
-        });
-        Object.defineProperty(result, "node", {
-            get() {
-                return processor.connected_node;
-            }
-        });
-        return result;
+        return createContent(EliceText, content, attributes);
     }
     function cmt(content = undefined, attributes = {}) {
-        const processor = new EliceComment(content, attributes);
+        return createContent(EliceComment, content, attributes);
+    }
+    function createContent(elice, content = undefined, attributes = {}) {
+        const processor = new elice(content, attributes);
         const result = () => undefined;
         Object.defineProperty(result, "elice", {
             get() {
@@ -1672,6 +1579,7 @@
     exports.EliceAttribute = EliceAttribute;
     exports.EliceClass = EliceClass;
     exports.EliceComment = EliceComment;
+    exports.EliceContent = EliceContent;
     exports.EliceGenerator = EliceGenerator;
     exports.EliceMark = EliceMark;
     exports.EliceNode = EliceNode;

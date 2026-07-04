@@ -385,46 +385,6 @@ export class EliceTag extends EliceProperty {
     constructor(value, generator) {
         super(value, generator);
     }
-
-
-    /**
-     * @param {string} tag 
-     * @returns {EliceXmlNSValue | undefined}
-     */
-    static __decideXmlNS(tag) {
-        /** @type {EliceXmlNSValue | undefined} */
-        let tmp_xmlns = undefined;
-
-        switch (tag) {
-            case "svg":
-                tmp_xmlns = "SVG";
-                break;
-        }
-
-        return tmp_xmlns;
-    }
-
-    /** 
-     * @type {(tag: EliceTagValue, __tag_is_HTMLElement: boolean, xmlns?: EliceXmlNamespaceURI) => HTMLElement | Element | undefined}
-     */
-    static __generateElement(tag, __tag_is_HTMLElement, xmlns) {
-
-        if (__tag_is_HTMLElement) {
-            return /** @type {HTMLElement} */(tag);
-        }
-
-        if (typeof tag === 'string') {
-            if (xmlns) {
-                return document.createElementNS((xmlns), tag);
-            }
-            else {
-                return document.createElement(tag);
-            }
-        }
-
-        return undefined;
-    }
-
 }
 
 

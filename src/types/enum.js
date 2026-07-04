@@ -20,6 +20,7 @@ export const EliceRenderPosition = {
  * @enum {number}
  */
 export const EliceType = {
+    EliceContent: -2,
     EliceNode: -1,
     Elice: 1,
     EliceText: 2,
