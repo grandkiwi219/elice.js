@@ -136,7 +136,7 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
                 });
             }
 
-            elice.cleanup(undefined, true);
+            elice.cleanup();
         })
         .catch(e => {
 
@@ -157,7 +157,7 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
                 errorEl.elice.render(elice.__rendered_target, elice.__rendered_position);
             }
 
-            elice.cleanup(undefined, true);
+            elice.cleanup();
         });
     }
 
