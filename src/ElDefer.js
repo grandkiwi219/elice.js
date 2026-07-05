@@ -1,5 +1,5 @@
 import { Elice, EliceComment, EliceNode, EliceText } from "./Elice.js";
-import { EliceRenderPosition, EliceType } from "./types/enum.js";
+import { EliceRenderPosition } from "./types/enum.js";
 import { isClient } from "./utils/index.js";
 
 // 컨셉
@@ -57,33 +57,18 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
     let returnsPlaceholderEl;
     let elice_node = false;
 
-    decidePlaceHolder: {
-        if (placeholderEl) {
-            returnsPlaceholderEl = placeholderEl;
-            switch (returnsPlaceholderEl.elice.type) {
-                case EliceType.Elice:
-                    returnsPlaceholderEl.elice.render = function(...args) {
-                        Elice.prototype.render.call(this, ...args);
-                        remoteController();
-                    }
-                    break decidePlaceHolder;
-                
-                case EliceType.EliceText:
-                    returnsPlaceholderEl.elice.render = function(...args) {
-                        EliceText.prototype.render.call(this, ...args);
-                        remoteController();
-                    }
-                    break decidePlaceHolder;
+    if (placeholderEl) {
+        /** @type {El | ElContent<EliceText> | ElContent<EliceComment>} */
+        returnsPlaceholderEl = placeholderEl;
 
-                case EliceType.EliceComment:
-                    returnsPlaceholderEl.elice.render = function(...args) {
-                        EliceComment.prototype.render.call(this, ...args);
-                        remoteController();
-                    }
-                    break decidePlaceHolder;
-            }
+        const proto_render = returnsPlaceholderEl.elice.render;
+
+        returnsPlaceholderEl.elice.render = function(...args) {
+            proto_render.apply(this, args);
+            remoteController();
         }
-
+    }
+    else {
         returnsPlaceholderEl = new EliceNode();
         returnsPlaceholderEl.render = function(...args) {
             EliceNode.prototype.render.call(this, ...args);
@@ -91,7 +76,6 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
         }
         elice_node = true;
     }
-
 
 
 
@@ -152,7 +136,7 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
                 });
             }
 
-            elice.cleanup();
+            elice.cleanup(undefined, true);
         })
         .catch(e => {
 
@@ -173,7 +157,7 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
                 errorEl.elice.render(elice.__rendered_target, elice.__rendered_position);
             }
 
-            elice.cleanup();
+            elice.cleanup(undefined, true);
         });
     }
 

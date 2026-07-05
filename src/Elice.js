@@ -367,10 +367,11 @@ export class EliceNode {
     // 반대상황: false 라면, parent 에서 자신의 정보를 제거
     /**
      * @virtual
+     * @param {unknown} [renderTarget] 
      * @param {boolean} [_progressive=false]  
      * @returns {void} 
      */
-    cleanup(_progressive = false) {
+    cleanup(renderTarget = undefined, _progressive = false) {
         unregisterInParent: if (!_progressive && this.parent) {
             if (this.connected_node) 
                 this.$__hideLogic();
@@ -1563,7 +1564,7 @@ export class Elice extends EliceNode {
         if (remove_node && isClient)
             /** @type {HTMLElement} */(this.connected_node).remove();
 
-        super.cleanup(_progressive);
+        super.cleanup(null, _progressive);
 
         this.tag.cleanup();
         this.xmlns.cleanup();
@@ -1835,7 +1836,7 @@ export class EliceContent extends EliceNode {
 
         this.content.cleanup(); 
 
-        super.cleanup(_progressive);
+        super.cleanup(null, _progressive);
     }
 
     #setContentType() {
@@ -1928,12 +1929,6 @@ export class EliceComment extends EliceContent {
         return document.createComment(content);
     }
 
-    /**
-     * @abstract
-     * @protected
-     * @param {*} content
-     * @returns {string} 
-     */
     $__generateHtml(content) {
         return '<!--' + content + '-->';
     }
