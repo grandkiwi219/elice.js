@@ -1,5 +1,5 @@
 import * as CSS from "csstype";
-import { Elice, EliceComment, EliceText } from "./src/Elice.js";
+import { Elice, EliceNode, EliceComment, EliceText } from "./src/Elice.js";
 import { EliceRefBase } from "./src/EliceRef.js";
 
 declare global {
@@ -23,7 +23,7 @@ declare global {
         style?: EliceStyleValue | EliceStyleGenerator;
         className?: EliceClassValue | EliceClassGenerator;
         on?: 
-            EliceNodeStateOn<Elice>
+            EliceOnNodeState<Elice>
             & EliceOn<keyof HTMLElementEventMap>
             & EliceOnString;
         visible?: boolean | EliceGeneratorItem<boolean>;
@@ -31,24 +31,24 @@ declare global {
         data?: Record<string, any>;
     }
 
-    interface EliceContentAttributes<E extends EliceNode> extends Record <string, any> {
-        on?: EliceNodeStateOn<E>;
+    interface EliceContentAttributes<E extends EliceNode<any>> extends Record <string, any> {
+        on?: EliceOnNodeState<E>;
         visible?: boolean | EliceGeneratorItem<boolean>;
         refs?: EliceRefListValue;
     }
 
     // Elice Event
 
-    type EliceNodeStateOn<E> = {
+    type EliceOnNodeState<E extends EliceNode<any>> = {
         mount?: (this: E) => any;
         unmount?: (this: E) => any;
         update?: (this: E) => any;
     }
 
 
-    type EliceOnListener<K> = (this: Elice, ev: HTMLElementEventMap[K]) => any;
+    type EliceOnListener<K extends keyof HTMLElementEventMap> = (this: Elice, ev: HTMLElementEventMap[K]) => any;
     
-    type EliceOn<K> = { 
+    type EliceOn<K extends keyof HTMLElementEventMap> = { 
         [P in K]?:
             EliceOnListener<K>
             | [EliceOnListener<K>] 
