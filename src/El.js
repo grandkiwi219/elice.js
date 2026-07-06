@@ -41,19 +41,19 @@ export function el(tag = undefined, attributes = {}) {
 
 /**
  * @param {AllowedEliceType} [content=undefined] 
- * @param {EliceContentAttributes} [attributes={}] 
+ * @param {EliceContentAttributes<EliceText>} [attributes={}] 
  * @returns {ElContent<EliceText>}
  */
-export function txt(content = undefined, attributes = {}) {
+export function txt(content, attributes = {}) {
     return createContent(EliceText, content, attributes);
 }
 
 /**
  * @param {AllowedEliceType} [content=undefined] 
- * @param {EliceContentAttributes} [attributes={}] 
+ * @param {EliceContentAttributes<EliceComment>} [attributes={}] 
  * @returns {ElContent<EliceComment>}
  */
-export function cmt(content = undefined, attributes = {}) {
+export function cmt(content, attributes = {}) {
     return createContent(EliceComment, content, attributes);
 }
 
@@ -63,10 +63,10 @@ export function cmt(content = undefined, attributes = {}) {
  * @template {EliceNode} T
  * @param {new (content: AllowedEliceType, attributes: EliceContentAttributes) => T} elice
  * @param {AllowedEliceType} [content=undefined]
- * @param {EliceContentAttributes} [attributes={}] 
+ * @param {EliceContentAttributes<T>} [attributes={}] 
  * @returns {ElContent<T>}
  */
-function createContent(elice, content = undefined, attributes = {}) {
+function createContent(elice, content, attributes = {}) {
     const processor = new elice(content, attributes);
 
     const result = () => undefined;

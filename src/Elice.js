@@ -1673,7 +1673,7 @@ export class EliceContent extends EliceNode {
 
     /**
      * @param {any} content 
-     * @param {EliceContentAttributes} [attributes] 
+     * @param {EliceContentAttributes<EliceContent>} [attributes] 
      */
     constructor(content, attributes = {}) {
 

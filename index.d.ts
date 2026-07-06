@@ -22,25 +22,51 @@ declare global {
         xmlns?: EliceXmlNSValue | EliceXmlNSGenerator;
         style?: EliceStyleValue | EliceStyleGenerator;
         className?: EliceClassValue | EliceClassGenerator;
-        on?: /* {
-            mount?: Function;
-            unmount?: Function;
-            update?: Function;
-        } & */ Record<string, Function>;
+        on?: 
+            EliceNodeStateOn<Elice>
+            & EliceOn<keyof HTMLElementEventMap>
+            & EliceOnString;
         visible?: boolean | EliceGeneratorItem<boolean>;
         refs?: EliceRefListValue;
         data?: Record<string, any>;
     }
 
-    interface EliceContentAttributes extends Record <string, any> {
-        /* on?: {
-            mount?: Function;
-            unmount?: Function;
-            update?: Function;
-        }; */
+    interface EliceContentAttributes<E extends EliceNode> extends Record <string, any> {
+        on?: EliceNodeStateOn<E>;
         visible?: boolean | EliceGeneratorItem<boolean>;
         refs?: EliceRefListValue;
     }
+
+    // Elice Event
+
+    type EliceNodeStateOn<E> = {
+        mount?: (this: E) => any;
+        unmount?: (this: E) => any;
+        update?: (this: E) => any;
+    }
+
+
+    type EliceOnListener<K> = (this: Elice, ev: HTMLElementEventMap[K]) => any;
+    
+    type EliceOn<K> = { 
+        [P in K]?:
+            EliceOnListener<K>
+            | [EliceOnListener<K>] 
+            | [EliceOnListener<K>, useCaptureBoolean | AddEventListenerOptions];
+    }
+
+
+    type EliceOnListenerString = (this: Elice, ev: Event) => any
+    
+    type EliceOnString = {
+        [x: string]: 
+            EliceOnListenerString
+            | [EliceOnListenerString]
+            | [EliceOnListenerString, useCaptureBoolean | AddEventListenerOptions];
+    }
+
+
+    type useCaptureBoolean = boolean;
 
 
     // Elice Ref
