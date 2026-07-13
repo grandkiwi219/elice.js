@@ -2,45 +2,72 @@
 /**
  * @template G generator
  */
-export class EliceGenerator {
+export class EliceWildGenerator {
 
     /**
+     * @protected
      * @type {G | undefined}
      */
-    #generator = undefined;
+    $__generator = undefined;
     /**
+     * @protected
      * @type {boolean}
      */
-    #generator_is_function = false;
+    $__generator_is_function = false;
 
     /**
      * @param {G} [generator] 
+     * @param {boolean} [generator_is_function=false] 
      */
-    constructor(generator = undefined) {
-        this.#generator_is_function = typeof generator === "function";
-        this.#generator = generator;
+    constructor(generator = undefined, generator_is_function = false) {
+        this.$__generator_is_function = generator_is_function;
+        this.$__generator = generator;
     }
 
     /**
      * @returns {G | undefined}
      */
     getGenerator() {
-        return this.#generator;
+        return this.$__generator;
     }
 
     /**
      * @param {G} [new_generator]
+     * @param {boolean} [new_generator_is_function=false] 
      */
-    setGenerator(new_generator = undefined) {
-        this.#generator_is_function = typeof new_generator === "function";
-        this.#generator = new_generator;
+    setGenerator(new_generator = undefined, new_generator_is_function = false) {
+        this.$__generator_is_function = new_generator_is_function;
+        this.$__generator = new_generator;
     }
 
     /**
      * @returns {boolean}
      */
     isDynamic() {
-        return this.#generator_is_function;
+        return this.$__generator_is_function;
+    }
+
+}
+
+/**
+ * @template G generator
+ * @extends {EliceWildGenerator<G>}
+ */
+export class EliceGenerator extends EliceWildGenerator {
+
+    /**
+     * @param {G} [generator] 
+     */
+    constructor(generator = undefined) {
+        super(generator, typeof generator === "function");
+    }
+
+    /**
+     * @param {G} [new_generator]
+     */
+    setGenerator(new_generator = undefined) {
+        this.$__generator_is_function = typeof new_generator === "function";
+        this.$__generator = new_generator;
     }
 
 }

@@ -37,7 +37,10 @@ const tasks = [];
 if (__MODULE__) {
 
   tasks.push({
-    input: 'src/index.js',
+    input: {
+      index: 'src/index.js',
+      'utils/index': 'src/utils/index.js',
+    },
     output: [
       {
         dir: 'dist/modules/',

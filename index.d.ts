@@ -46,27 +46,49 @@ declare global {
     }
 
 
-    type EliceOnListener<K extends keyof HTMLElementEventMap> = (this: Elice, ev: HTMLElementEventMap[K]) => any;
-    
+    type EliceOnListener<K extends keyof HTMLElementEventMap> = (ev: HTMLElementEventMap[K]) => any;
+
     type EliceOn<K extends keyof HTMLElementEventMap> = { 
-        [P in K]?:
-            EliceOnListener<K>
-            | [EliceOnListener<K>] 
-            | [EliceOnListener<K>, useCaptureBoolean | AddEventListenerOptions];
+        [P in K]?: EliceOnValue<K>; 
     }
 
+    type EliceOnValue<K extends keyof HTMLElementEventMap> = 
+        EliceOnListener<K>
+        | [EliceOnListener<K>] 
+        | [
+            EliceOnListener<K>, 
+            undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions)
+        ]
+        | [
+            () => EliceOnListener<K>, 
+            undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions),
+            true
+        ];
 
-    type EliceOnListenerString = (this: Elice, ev: Event) => any
+
+    type EliceOnListenerString = (ev: Event) => any
     
     type EliceOnString = {
-        [x: string]: 
-            EliceOnListenerString
-            | [EliceOnListenerString]
-            | [EliceOnListenerString, useCaptureBoolean | AddEventListenerOptions];
+        [x: string]: EliceOnStringValue;
     }
+
+    type EliceOnStringValue = 
+        EliceOnListenerString
+        | [EliceOnListenerString]
+        | [
+            EliceOnListenerString, 
+            undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions)
+        ]
+        | [
+            () => EliceOnListenerString, 
+            undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions),
+            true
+        ];
 
 
     type useCaptureBoolean = boolean;
+
+    type CustomEventKey = string & {};
 
 
     // Elice Ref
@@ -120,4 +142,8 @@ declare global {
     type EliceTagValue = string | HTMLElement | Element | undefined;
     type EliceTagGenerator = EliceGeneratorItem<EliceTagValue>;
 
+
+    // utils
+
+    type QRecord<K extends keyof any, T> = { [P in K]?: T; };
 }

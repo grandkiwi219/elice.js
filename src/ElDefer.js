@@ -2,101 +2,84 @@ import { Elice, EliceComment, EliceNode, EliceText } from "./Elice.js";
 import { EliceRenderPosition } from "./types/enum.js";
 import { isClient } from "./utils/index.js";
 
-// 컨셉
-/* 
 
-function defer(Promise Function, placeholder el, error el) {
+const eliceAbortErrorName = "EliceAbortError";
 
-    const returns placeholder el = placeholder el || new EliceNode();
-
-    function remoteController() {
-        isClient && Promise Function()
-            .then((val) => {
-
-                const result el = use Elice->#__setupChild__Dynamic(val);
-    
-                if (!result el) 
-                    return returns placeholder el->cleanup(); // cleanup(undefined, _progressive=false);
-    
-                returns placeholder el info >> result el;
-    
-                error el->parent->children[error el->child_index] = result el;
-            })
-            .catch((e) => {
-
-                console.error(e);
-
-                if (!error el) return;
-    
-                returns placeholder el info >> error el;
-    
-                error el->parent->children[error el->child_index] = error el;
-            });
+class EliceAbortError extends Error {
+    /**
+     * @param {string} message 
+     */
+    constructor(message = 'Aborted') {
+        super(message);
+        this.name = eliceAbortErrorName;
     }
-
-    return () => {
-
-        return returns placeholder el;
-
-        used el->render: remoteController();
-    };
 }
 
-*/
-
 /**
- * 
- * @param {() => Promise<AllowedEliceChild>} deferElGenerator 
+ * @param {(abortController: AbortController, EliceAbortError: new (message: string) => EliceAbortError) => Promise<AllowedEliceChild>} deferElGenerator 
  * @param {El | ElContent<EliceText> | ElContent<EliceComment>} [placeholderEl] 
  * @param {El | ElContent<EliceText> | ElContent<EliceComment>} [errorEl] 
- * @returns {El | ElContent<EliceText> | ElContent<EliceComment> | EliceNode<any>}
+ * @returns {Elice | EliceText | EliceComment | EliceNode<any>}
  */
 export function defer(deferElGenerator, placeholderEl, errorEl) {
 
-    /** @type {El | ElContent<EliceText> | ElContent<EliceComment> | EliceNode} */
+    /** @type {Elice | EliceText | EliceComment | EliceNode} */
     let returnsPlaceholderEl;
-    let elice_node = false;
+
+    const abortController = new AbortController();
+    let availableAbort = true;
 
     if (placeholderEl) {
         /** @type {El | ElContent<EliceText> | ElContent<EliceComment>} */
-        returnsPlaceholderEl = placeholderEl;
+        returnsPlaceholderEl = placeholderEl.elice;
 
-        const proto_render = returnsPlaceholderEl.elice.render;
-
-        returnsPlaceholderEl.elice.render = function(...args) {
+        const proto_render = returnsPlaceholderEl.render;
+        returnsPlaceholderEl.render = function(...args) {
             proto_render.apply(this, args);
             remoteController();
+        }
+
+        const proto_cleanup = returnsPlaceholderEl.cleanup;
+        returnsPlaceholderEl.cleanup = function(...args) {
+            if (availableAbort)
+                abortController.abort();
+            // @ts-ignore
+            proto_cleanup.apply(this, args);
         }
     }
     else {
         returnsPlaceholderEl = new EliceNode();
         returnsPlaceholderEl.render = function(...args) {
-            EliceNode.prototype.render.call(this, ...args);
+            EliceNode.prototype.render.apply(this, args);
             remoteController();
         }
-        elice_node = true;
+        returnsPlaceholderEl.cleanup = function(...args) {
+            if (availableAbort)
+                abortController.abort();
+            // @ts-ignore
+            EliceNode.prototype.render.apply(this, args);
+        }
     }
 
 
 
 
     function remoteController() {
-        const elice = elice_node 
-            ? /** @type {EliceNode} */(returnsPlaceholderEl)
-            : /** @type {El} */(returnsPlaceholderEl).elice;
 
-        isClient && deferElGenerator()
+        isClient && deferElGenerator(abortController, EliceAbortError)
         .then(val => {
 
-            if (elice.isUnmounted) return;
+            availableAbort = false;
 
-            if (elice.parent) {
+            if (returnsPlaceholderEl.isUnmounted) return;
 
-                elice.parent.__replaceChild(val, elice.child_index, elice.__dynamic_child_index);
+            if (returnsPlaceholderEl.parent) {
+
+                returnsPlaceholderEl.parent.__replaceChild(val, returnsPlaceholderEl.child_index, returnsPlaceholderEl.__dynamic_child_index);
                 return;
             }
 
-            else if (elice.__rendered_target) {
+            else if (returnsPlaceholderEl.__rendered_target) {
 
                 const wrapper = new Elice();
                 wrapper.appendChildren(val);
@@ -110,18 +93,18 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
                     if (!r) return;
 
                     if (Array.isArray(r)) {
-                        switch (elice.__rendered_position) {
+                        switch (returnsPlaceholderEl.__rendered_position) {
                             case EliceRenderPosition.beforebegin:
                             case EliceRenderPosition.afterend: {
                                 for (let i = r.length - 1; i >= 0; i--) {
-                                    r[i].render(elice.__rendered_target, elice.__rendered_position);
+                                    r[i].render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
                                 }
                                 break;
                             }
 
                             default: {
                                 for (let i = 0; i < r.length; i++) {
-                                    r[i].render(elice.__rendered_target, elice.__rendered_position);
+                                    r[i].render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
                                 }
                                 break;
                             }
@@ -132,32 +115,38 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
 
                     r.parent = undefined;
 
-                    r.render(elice.__rendered_target, elice.__rendered_position);
+                    r.render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
                 });
             }
 
-            elice.cleanup();
+            returnsPlaceholderEl.cleanup();
         })
         .catch(e => {
 
-            if (elice.isUnmounted) return;
+            availableAbort = false;
+
+            if (
+                returnsPlaceholderEl.isUnmounted
+                || e.name === "AbortError"
+                || e.name === eliceAbortErrorName
+            ) return;
 
             console.error(e);
 
             if (!errorEl) return;
 
-            if (elice.parent) {
+            if (returnsPlaceholderEl.parent) {
 
-                elice.parent.__replaceChild(errorEl, elice.child_index, elice.__dynamic_child_index);
+                returnsPlaceholderEl.parent.__replaceChild(errorEl, returnsPlaceholderEl.child_index, returnsPlaceholderEl.__dynamic_child_index);
                 return;
             }
 
-            else if (elice.__rendered_target) {
+            else if (returnsPlaceholderEl.__rendered_target) {
 
-                errorEl.elice.render(elice.__rendered_target, elice.__rendered_position);
+                errorEl.elice.render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
             }
 
-            elice.cleanup();
+            returnsPlaceholderEl.cleanup();
         });
     }
 

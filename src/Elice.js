@@ -3,6 +3,7 @@ import { convertToEscape, isClient, isServer } from "./utils/index.js";
 import { __bindInitValue, __decideRender, __decideXmlNS, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
+import { EliceEventMap } from "./EliceEvent.js";
 
 // NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
 
@@ -11,6 +12,8 @@ import { EliceRefList } from "./EliceRef.js";
 // TODO: 자식이 부모의 xmlns 따라가게 하기
 
     /* 우선순위: 상 */
+
+// hydrate
 
 // TODO: EliceNode -> 데이터 이전 method?
 
@@ -436,6 +439,8 @@ export class Elice extends EliceNode {
     /** @type {{ key: string, value: EliceAttribute }[]} */
     attributes = [];
 
+    events = new EliceEventMap(this);
+
 
 
     /** @type {EliceChildren[]} */
@@ -512,6 +517,10 @@ export class Elice extends EliceNode {
                 value: __bindInitValue(attributes$[att], EliceAttribute)
             });
         }
+
+        Object.keys(on$).forEach(key => {
+            this.events.add(key, on$[key]);
+        });
     }
 
 
@@ -1141,10 +1150,15 @@ export class Elice extends EliceNode {
 
             if (this.visible.getValue()) {
                 this.connected_node = connected_node;
+                this.events.attachAll();
                 __decideRender(this, renderTarget, position);
             }
-            else 
+            else {
+                this.connected_node = connected_node;
+                this.events.attachAll();
                 this.__visible_cached_node = connected_node;
+                this.connected_node = undefined;
+            }
 
             if (_storing)
                 /* @ts-ignore */
@@ -1172,6 +1186,8 @@ export class Elice extends EliceNode {
 
             this.#__replaceElement(visible, target);
 
+            this.events.updateAll(true);
+
         }
         else if (this.connected_node) {
 
@@ -1179,13 +1195,15 @@ export class Elice extends EliceNode {
 
             this.#__replaceElement(visible, target);
 
+            this.events.updateAll(true);
+
             // this.#__overrideAttributes();
 
             // this.#__reloadDynamicChildren();
 
-        }
+            // this.events.updateAll();
 
-        // TODO: on, ref, states, data, visible
+        }
 
         // TODO: update event?
     }
@@ -1427,10 +1445,18 @@ export class Elice extends EliceNode {
 
 
 
-    redrawing() {
+    /**
+     * @param {boolean} [include_events=false] 
+     */
+    redrawing(include_events = false) {
         if (this.isHidden()) return;
 
         this.#drawing(/** @type {HTMLElement} */(this.connected_node));
+
+        if (include_events) {
+            this.events.detachAll();
+            this.events.attachAll();
+        }
     }
     /**
      * @param {HTMLElement | Element} target
@@ -1850,7 +1876,7 @@ export class EliceContent extends EliceNode {
             if (val === null) {
                 this.__content_is_Node = false;
             }
-            else if (val instanceof this.$__nodeClass) {
+            else if (val instanceof this.$__nodeClass()) {
                 this.__content_is_Node = true;
             }
             else {
@@ -1873,9 +1899,9 @@ export class EliceContent extends EliceNode {
     /** 
      * @abstract
      * @protected
-     * @type {new (data?: string | undefined) => Text | Comment}
+     * @type {() => (new (data?: string | undefined) => Text | Comment)}
      */
-    $__nodeClass = Text;
+    $__nodeClass = () => Text;
 
     /**
      * @abstract
@@ -1923,7 +1949,7 @@ export class EliceComment extends EliceContent {
 
     $__nodeType = 'Comment';
 
-    $__nodeClass = Comment;
+    $__nodeClass = () => Comment;
 
     $__generateNode(content) {
         return document.createComment(content);
