@@ -99,7 +99,7 @@ declare global {
 
     // Elice
 
-    type EliceChild = Elice | EliceText | EliceComment;
+    type EliceChild = Elice | EliceText | EliceComment | EliceNode<any>;
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
     type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;

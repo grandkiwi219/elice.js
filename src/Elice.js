@@ -263,12 +263,13 @@ export class EliceNode {
 
         if (this.prev) {
             const prev = this.prev;
+            const next = prev.next;
 
-            if (prev.next === /** @type {EliceChild} */(/** @type {unknown} */(this)))
+            if (next === this)
                 return;
 
-            this.next = prev.next;
-            prev.next = /** @type {EliceChild} */(/** @type {unknown} */(this));
+            this.next = next;
+            prev.next = this;
 
             // if (this.next) {
             //     if (/** @type {AllowedNode} */(this.next.connected_node).isConnected) {
@@ -301,15 +302,15 @@ export class EliceNode {
             (parent.connected_node)
                 .insertBefore(
                     /** @type {Element} */(this.connected_node),
-                    this.next?.connected_node || null
+                    next?.connected_node || null
                 );
 
-            if (this.next) {
-                __replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), this.next.child_index, this.next.children_index);
+            if (next) {
+                __replaceBetweenThisAndUntilIndex(this, this, next.child_index, next.children_index);
             }
             else {
                 // prev 는 있는데 this.next 가 없다면 끝까지 순회할 것
-                __replaceBetweenThisAndUntilIndex(this, /** @type {EliceChild} */(/** @type {unknown} */(this)), parent.children.length - 1, -1);
+                __replaceBetweenThisAndUntilIndex(this, this, parent.children.length - 1, -1);
             }
 
         }
@@ -910,9 +911,6 @@ export class Elice extends EliceNode {
     static #__setupChild__Dynamic__Array__EliceNode(elice, arr, child, child_index, dynamic_index) {
         if (child instanceof EliceNode) {
 
-            if (child.isHidden())
-                return false;
-
             elice.#__settingChild__Dynamic__Array__EliceChild(
                 arr, 
                 /** @type {EliceChild} */(child), 
@@ -1251,6 +1249,8 @@ export class Elice extends EliceNode {
                 this.#__attachChildren(new_connected_node);
 
                 this.$__showLogic();
+
+                // isMounted 가 false 인 애들은 true 로 변경하고 on 시키는 로직
             }
 
             this.#__cleanupGarbage();
@@ -1748,10 +1748,11 @@ export class EliceContent extends EliceNode {
         else 
             this.__visible_cached_node = connected_node;
 
-        if (_storing)
+        if (_storing) {
             /* @ts-ignore */
-            this.__rendered_target = renderTarget,
+            this.__rendered_target = renderTarget;
             this.__rendered_position = position;
+        }
 
         this.isMounted = true;
         // mount event dispatch

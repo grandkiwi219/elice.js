@@ -16,16 +16,17 @@ export function __replaceBetweenThisAndUntilIndex(elice, prev_target, until_inde
 
         const p_c_children = /** @type {EliceChild[]} */(p_children[elice.child_index]);
 
-        let uci = p_c_children.length;
+        let uci = p_c_children.length - 1;
 
         let skip = false;
 
         if (elice.child_index === until_index) {
-            uci = until_children_index;
+            if (until_children_index > -1)
+                uci = until_children_index;
             skip = true;
         }
 
-        for (let i = elice.children_index + 1; i < uci; i++) {
+        for (let i = elice.children_index + 1; i <= uci; i++) {
             p_c_children[i].prev = prev_target;
         }
 
@@ -63,9 +64,9 @@ export function __replaceBetweenThisAndUntilIndex(elice, prev_target, until_inde
 /**
  * this.next 를 찾아서 할당해야할 경우
  * @param {EliceNode} elice 
- * @param {EliceChild | undefined} [prev_target=elice.prev] > #.prev = prev_target
+ * @param {EliceChild | undefined} [prev_target=elice] > #.prev = prev_target
  */
-export function __replaceAndFindNext(elice, prev_target = elice.prev) {
+export function __replaceAndFindNext(elice, prev_target = elice) {
     const p_children = /** @type {Elice} */(elice.parent).children;
 
     if (elice.children_index > -1) {
