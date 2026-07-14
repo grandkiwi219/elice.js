@@ -1,4 +1,4 @@
-import { EliceRef } from "./EliceRef.js";
+import { EliceRefBase } from "./EliceRef.js";
 
 /**
  * @import { EliceNode } from "./Elice.js"
@@ -17,7 +17,7 @@ export function createState(initial_state) {
 /**
  * @template T
  */
-export class EliceState extends EliceRef {
+export class EliceState extends EliceRefBase {
 
     /**
      * @type {Set<EliceNode>} 

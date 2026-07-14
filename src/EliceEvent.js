@@ -2,7 +2,8 @@ import { EliceWildGenerator } from "./EliceGenerator.js";
 
 /**
  * @import {
- *  Elice
+ *  Elice,
+ *  EliceNode
  * } from "./Elice.js"
  */
 
@@ -14,8 +15,8 @@ export class EliceEvent {
     /** @type {string} */
     #type;
 
-    /** @type {(() => any) | ((...args) => any)} */
-    #listener = () => undefined;
+    /** @type {(() => any) | ((...args) => any) | undefined} */
+    #listener = undefined;
 
     /** @type {EliceWildGenerator<EliceGeneratorItem<(() => any) | ((...args) => any)> | undefined>} */
     #listenerGenerator;
@@ -89,17 +90,25 @@ export class EliceEvent {
     }
 
     attach() {
-        /** @type {HTMLElement | Element} */
-        (this.#connected_elice.connected_node)
-        .addEventListener(this.#type, this.#listener, this.#options);
-        this.#attached = true;
+        if (this.#listener) {
+            /** @type {HTMLElement | Element} */
+            (this.#connected_elice.connected_node)
+            .addEventListener(this.#type, this.#listener, this.#options);
+            this.#attached = true;
+            return true;
+        }
+        return false;
     }
 
     detach() {
-        /** @type {HTMLElement | Element} */
-        (this.#connected_elice.connected_node)
-        .removeEventListener(this.#type, this.#listener, this.#options);
-        this.#attached = false;
+        if (this.#listener) {
+            /** @type {HTMLElement | Element} */
+            (this.#connected_elice.connected_node)
+            .removeEventListener(this.#type, this.#listener, this.#options);
+            this.#attached = false;
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -116,16 +125,17 @@ export class EliceEvent {
 
         if (listenerGenerator.isDynamic()) {
             const new_listener = 
-                /** @type {EliceGeneratorItem<(() => any) | ((...args) => any)>} */
+                /** @type {EliceGeneratorItem<(() => any) | ((...args) => any) | undefined>} */
                 (listenerGenerator.getGenerator())
                 ();
 
             if ((update = new_listener !== listener)) {
                 listener = new_listener;
             }
+
         }
 
-        if (optionsGenerator.isDynamic()) {
+        if (listener && optionsGenerator.isDynamic()) {
             const new_options =
                 /** @type {EliceGeneratorItem<boolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions)>} */
                 (optionsGenerator.getGenerator())
@@ -179,17 +189,17 @@ export class EliceEvent {
                 this.#options = options;
             }
 
-            this.attach();
-
-            return;
+            return this.attach();
         }
         
         if (update) {
             this.detach();
             this.#listener = listener;
             this.#options = options;
-            this.attach();
+            return this.attach();
         }
+
+        return false;
     }
 
     cleanup() {
@@ -336,8 +346,12 @@ export class EliceEventMap {
      * @param {boolean} [force] 
      */
     updateAll(force) {
-        if (this.#connected_elice.isHidden()) return;
-        this.#traverse(event => event.update(force));
+        if (this.#connected_elice.isHidden()) 
+            return false;
+
+        let updated = false;
+        this.#traverse(event => updated ||= event.update(force));
+        return updated;
     }
 
     cleanup() {
@@ -358,4 +372,97 @@ export class EliceEventMap {
         });
     }
 
+}
+
+export class EliceLifeEvent {
+
+    /** @type {EliceNode<any>} */
+    #connected_elice;
+
+    /** @type {(() => any) | ((...args) => any) | undefined} */
+    #listener = undefined;
+
+    /** @type {EliceWildGenerator<EliceGeneratorItem<(() => any) | ((...args) => any)> | undefined>} */
+    #listenerGenerator;
+
+    /**
+     * @param {EliceNode<any>} connected_elice
+     * @param {(() => any) | ((...args) => any)} listener 
+     * @param {boolean} [isDynamic=false] 
+     * @param {boolean} [isDynamicSecond] 
+     */
+    constructor(connected_elice, listener, isDynamic = false, isDynamicSecond) {
+        this.#connected_elice = connected_elice;
+
+        if (/* finally_isDynamic */isDynamicSecond ?? isDynamic) {
+            this.#listenerGenerator = new EliceWildGenerator(listener, true);
+            this.#listener = listener();
+        }
+        else {
+            this.#listenerGenerator = new EliceWildGenerator(undefined, false);
+            this.#listener = listener;
+        }
+    }
+
+    get attached() {
+        return !!this.#listener;
+    }
+
+    execute() {
+        if (this.#listener) {
+            this.#listener.call(this.#connected_elice);   
+            return true;
+        }
+        return false;
+    }
+
+    update() {
+        const listenerGenerator = this.#listenerGenerator;
+
+        if (listenerGenerator.isDynamic()) {
+            const new_listener = 
+                /** @type {EliceGeneratorItem<(() => any) | ((...args) => any) | undefined>} */
+                (listenerGenerator.getGenerator())
+                ();
+
+            if (new_listener !== this.#listener) {
+                this.#listener = new_listener;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    cleanup() {
+        // @ts-ignore
+        this.#connected_elice = this.#listener = this.#options = undefined;
+
+        this.#listenerGenerator.setGenerator(undefined, false);
+    }
+}
+
+/**
+ * @template {EliceNode<any>} T
+ * @extends {Map<EliceOnLifeListenerValue<T>, EliceLifeEvent>}
+ */
+export class EliceLifeEventMap extends Map {
+    executeAll() {
+        this.forEach(event => event.execute());
+    }
+
+    updateAll() {
+        let updated = false;
+        this.forEach(event => updated ||= event.update());
+        return updated;
+    }
+
+    cleanup() {
+        this.forEach(event => event.cleanup());
+        super.clear();
+    }
+
+    clear() {
+        this.cleanup();
+    }
 }

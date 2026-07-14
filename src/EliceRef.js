@@ -107,23 +107,37 @@ export class EliceRefList {
                     new_set.add(result[i]);
                 }
 
-                this.#disconnectDifferenceBy(new_set);
+                const differences = this.#disconnectDifferenceBy(new_set);
+
+                const updated = !!differences || this.#list.size - differences !== new_set.size;
+
                 this.#list = new_set;
-                return;
+
+                return updated;
             }
 
-            this.#disconnectDifferenceBy(result);
+            const differences = this.#disconnectDifferenceBy(result);
+
+            const updated = !!differences || this.#list.size - differences !== result.size;
+
             result.forEach(i => i.__connectElice(this.#connected_elice));
             this.#list = result;
+
+            return updated;
         }
+
+        return false;
     }
 
     /**
      * @param {Set<EliceRefBase>} new_set 
      */
     #disconnectDifferenceBy(new_set) {
+        let differences = 0;
         for (const diff of this.#list.difference(new_set))
+            differences += 1, 
             diff.__disconnectElice(this.#connected_elice);
+        return differences;
     }
 
     cleanup() {

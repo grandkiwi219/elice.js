@@ -1,9 +1,9 @@
 import { EliceAttribute, EliceClass, EliceStyle, EliceTag, EliceVisible, EliceXmlNS } from "./EliceProperty.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
-import { __bindInitValue, __decideRender, __decideXmlNS, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
+import { __bindInitValue, __bindLifeEvent, __decideRender, __decideXmlNS, __findPrevChildBy, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
-import { EliceEventMap } from "./EliceEvent.js";
+import { EliceEventMap, EliceLifeEvent, EliceLifeEventMap } from "./EliceEvent.js";
 
 // NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
 
@@ -17,11 +17,12 @@ import { EliceEventMap } from "./EliceEvent.js";
 
 // TODO: EliceNode -> 데이터 이전 method?
 
-// children 에게 isMounted = true 하고 이벤트 온 하도록 하는 거 만들기?
+// #__reloadDynamicChildren 작성
 
 
 /**
  * @template {AllowedNode} T
+ * @template {EliceNode<T>} self
  */
 export class EliceNode {
 
@@ -34,9 +35,23 @@ export class EliceNode {
     isMounted = false;
     isUnmounted = false;
 
-    // __on$mount;
-    // __on$unmount;
-    // __on$update;
+    /** @type {Record<EliceLifeEventType, EliceLifeEventMap<self>>} */
+    life_events = {
+        mount: new EliceLifeEventMap(),
+        unmount: new EliceLifeEventMap(),
+        update: new EliceLifeEventMap()
+    }
+
+    /**
+     * protected
+     * @virtual
+     */
+    $__mounted() {
+        if(this.isMounted) return;
+
+        this.isMounted = true;
+        this.life_events.mount.executeAll();
+    }
 
 
     refs = new EliceRefList(this);
@@ -86,7 +101,7 @@ export class EliceNode {
      *  refs?: EliceRefListValue | EliceRefListGenerator, 
      *  visible?: boolean | EliceGeneratorItem<boolean> 
      * }} [attributes] 
-     * @param {{ mount?: any, unmount?: any, update?: any }} [on]
+     * @param {EliceOnLife<self>} [on]
      */
     constructor(
         { refs = [], visible = true } = { refs: [], visible: true },
@@ -95,6 +110,10 @@ export class EliceNode {
 
         this.refs.init(refs);
         this.visible = __bindInitValue(visible, EliceVisible);
+
+        __bindLifeEvent(this, "mount", mount);
+        __bindLifeEvent(this, "unmount", unmount);
+        __bindLifeEvent(this, "update", update);
     }
 
 
@@ -115,24 +134,37 @@ export class EliceNode {
      * @returns {void}
      */
     render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
-        if (_storing)
+        if (_storing) {
             /* @ts-ignore */
-            this.__rendered_target = renderTarget,
+            this.__rendered_target = renderTarget;
             this.__rendered_position = position;
+        }
     }
 
     /**
-     * @virtual
+     * @abstract
      */
     reload() {
-        this.refs.update();
+        let updated = false;
+
+        updated ||= this.refs.update();
+
+        const life_events = this.life_events;
+        if(!this.isMounted) 
+            updated ||= life_events.mount.updateAll();
+        updated ||= life_events.unmount.updateAll();
+
+        if (updated) life_events.update.executeAll();
+
+        life_events.update.updateAll();
     }
 
     /**
      * @protected
      * @returns {{ 
      *  visible: boolean, 
-     *  target: "connected_node" | "__visible_cached_node" 
+     *  target: "connected_node" | "__visible_cached_node",
+     *  updated: boolean
      * }}
      */
     $__getReloadedVisible() {
@@ -153,7 +185,8 @@ export class EliceNode {
             visible,
             target: visible
                 ? "connected_node"
-                : "__visible_cached_node"
+                : "__visible_cached_node",
+            updated: visibleIsChanged
         };
     }
 
@@ -403,8 +436,14 @@ export class EliceNode {
         this.refs.cleanup();
         this.visible.cleanup();
 
+        const life_events = this.life_events;
+
+        life_events.mount.cleanup();
+        life_events.update.cleanup();
+
         this.isUnmounted = true;
-        // unmount event dispatch
+        life_events.unmount.executeAll();
+        life_events.unmount.cleanup();
     }
 
 }
@@ -414,7 +453,7 @@ export class EliceNode {
 
 
 /**
- * @extends {EliceNode<HTMLElement | Element>}
+ * @extends {EliceNode<HTMLElement | Element, Elice>}
  */
 export class Elice extends EliceNode {
 
@@ -422,11 +461,52 @@ export class Elice extends EliceNode {
 
 
 
+    $__mounted() {
+        if(this.isMounted) return;
+
+        this.isMounted = true;
+        this.life_events.mount.executeAll();
+        this.$__mountedChildren();
+    }
+    /**
+     * @protected
+     */
+    $__mountedChildren() {
+        const children = this.children;
+
+        for (let i = 0; i < children.length; i++) {
+            this.$__mountedChild(children[i]);
+        }
+    }
+    /**
+     * @param {EliceChildren} child 
+     */
+    $__mountedChild(child) {
+        if (child) {
+            if (Array.isArray(child)) {
+                this.$__mountedChildChildren(child);
+                return;
+            }
+            child.$__mounted();
+        }
+    }
+    /**
+     * @protected
+     * @param {EliceChild[]} child 
+     */
+    $__mountedChildChildren(child) {
+        for (let i = 0; i < child.length; i++) {
+            child[i].$__mounted();
+        }
+    }
+
+
+
     /** @type {EliceChild | undefined} */
     #__temp_child = undefined;
 
 
-    
+
     /** @type {EliceTag} */
     tag;
     __tag_is_HTMLElement = false;
@@ -1039,7 +1119,7 @@ export class Elice extends EliceNode {
 
             const base_last_child
                 = this.#__temp_child
-                = this.#__findPrevChildBy(child_index);
+                = __findPrevChildBy(this, child_index);
 
             const result = this.__identifyDynamicChild(child, child_index, dynamic_index);
 
@@ -1060,9 +1140,12 @@ export class Elice extends EliceNode {
                         result[i].render(fragment, undefined, false);
 
                     this.connected_node.insertBefore(fragment, /** @type {EliceChild} */(this.#__temp_child).next?.connected_node || null);
+
+                    this.$__mountedChildChildren(result);
                 }
                 else {
                     this.#__replaceChildWithCheckingPosition(result, base_last_child);
+                    result.$__mounted();
                 }
             }
 
@@ -1099,7 +1182,7 @@ export class Elice extends EliceNode {
 
 
     /**
-     * If tag is not undefined, return true.
+     * If tag is not undefined and invisible, return true.
      * @returns {boolean}
      */
     isHidden() {
@@ -1158,14 +1241,14 @@ export class Elice extends EliceNode {
                 this.connected_node = undefined;
             }
 
-            if (_storing)
-                /* @ts-ignore */
-                this.__rendered_target = renderTarget,
-                this.__rendered_position = position;
         }
 
-        this.isMounted = true;
-        // mount event dispatch
+        if (_storing) {
+            /* @ts-ignore */
+            this.__rendered_target = renderTarget;
+            this.__rendered_position = position;
+            this.$__mounted();
+        }
     }
 
 
@@ -1173,12 +1256,22 @@ export class Elice extends EliceNode {
 
 
     reload() {
-        super.reload();
+        let reloaded = false;
+
+        reloaded ||= this.refs.update();
+
+        const life_events = this.life_events;
+        if(!this.isMounted) 
+            reloaded ||= life_events.mount.updateAll();
+        reloaded ||= life_events.unmount.updateAll();
 
         const {
             visible,
-            target
+            target,
+            updated
         } = this.$__getReloadedVisible();
+
+        reloaded ||= updated;
 
         if (this.tag.updateValue()) {
 
@@ -1186,24 +1279,28 @@ export class Elice extends EliceNode {
 
             this.events.updateAll(true);
 
+            reloaded = true;
+
         }
         else if (this.connected_node) {
 
-            // 임시
-
+            // tmp
             this.#__replaceElement(visible, target);
-
             this.events.updateAll(true);
+            reloaded = true;
 
-            // this.#__overrideAttributes();
 
-            // this.#__reloadDynamicChildren();
+            // reloaded ||= this.#__overrideAttributes();
 
-            // this.events.updateAll();
+            // reloaded ||= this.#__reloadDynamicChildren();
+
+            // reloaded ||= this.events.updateAll();
 
         }
 
-        // TODO: update event?
+        if (reloaded) life_events.update.executeAll();
+
+        life_events.update.updateAll();
     }
     /**
      * @param {boolean} visible 
@@ -1264,7 +1361,12 @@ export class Elice extends EliceNode {
         }
 
     }
+    /**
+     * @returns {boolean}
+     */
     #__overrideAttributes() {
+
+        let updated = false;
 
         const connected_node = /** @type {HTMLElement | Element} */(this.connected_node);
             
@@ -1275,6 +1377,8 @@ export class Elice extends EliceNode {
         const old_classes = new Set(className.getValue() || []);
 
         if (this.className.updateValue()) {
+            updated = true;
+
             const new_classes = new Set(this.className.getValue() || []);
 
             const toRemove = old_classes.difference(new_classes);
@@ -1286,7 +1390,7 @@ export class Elice extends EliceNode {
 
         // style
 
-        this.style.updateValue();
+        updated ||= this.style.updateValue();
 
         // attributes
 
@@ -1296,6 +1400,8 @@ export class Elice extends EliceNode {
             const att = attributes[i];
 
             if (att.value.updateValue()) {
+
+                updated = true;
 
                 const att_v = att.value.getValue();
     
@@ -1313,6 +1419,7 @@ export class Elice extends EliceNode {
             }
         }
 
+        return updated;
     }
 
     /**
@@ -1330,7 +1437,7 @@ export class Elice extends EliceNode {
 
             const base_last_child
                 = this.#__temp_child
-                = this.#__findPrevChildBy(index);
+                = __findPrevChildBy(this, index);
 
             const result = this.__identifyDynamicChild(generator(), index, i);
 
@@ -1387,58 +1494,22 @@ export class Elice extends EliceNode {
 
         /** @type {HTMLElement | Element} */
         target.appendChild(fragment);
+        
+        this.$__mountedChildren();
     }
 
     /**
      * 일부 뭉쳐진 children 들을 교체
      * @param {HTMLElement | Element} [new_connected_node] 
+     * @returns {boolean}
      */
     #__reloadDynamicChildren(new_connected_node = this.connected_node) {
+
+        let updated = false;
+
         // 작성 필요
-    }
 
-    /**
-     * @param {number} index 
-     * @returns {EliceChild | undefined}
-     */
-    #__findPrevChildBy(index) {
-
-        const child = this.children[index];
-
-        if (child) {
-
-            if (Array.isArray(child)) {
-                return child[0].prev;
-            }
-    
-            return child.prev;
-        }
-
-        // else
-
-        for (let i = index - 1; i >= 0; i--) {
-            const child = this.children[i];
-
-            if (child) {
-
-                if (Array.isArray(child)) {
-
-                    for (let j = child.length - 1; j >= 0; j--) {
-                        if (!child[j].isHidden()) {
-                            return child[j];
-                        }
-                    }
-
-                    continue;
-                }
-    
-                if (!child.isHidden()) {
-                    return child;
-                }
-            }
-        }
-
-        return undefined;
+        return updated;
     }
 
 
@@ -1592,6 +1663,8 @@ export class Elice extends EliceNode {
 
         super.cleanup(null, _progressive);
 
+        this.events.cleanup();
+
         this.tag.cleanup();
         this.xmlns.cleanup();
         this.className.cleanup();
@@ -1687,7 +1760,8 @@ export class Elice extends EliceNode {
 
 /**
  * @template {Text | Comment} T
- * @extends {EliceNode<T>}
+ * @template {EliceContent<T>} self
+ * @extends {EliceNode<T, self>}
  */
 export class EliceContent extends EliceNode {
 
@@ -1728,56 +1802,76 @@ export class EliceContent extends EliceNode {
      */
     render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
         const content_v = this.content.getValue();
+        
+        rendering: {
+            
+            if (content_v === undefined || content_v === null)
+                break rendering;
 
-        if (content_v === undefined || content_v === null)
-            return;
-
-        let connected_node;
-
-        if (this.__content_is_Node) {
-            connected_node = /** @type {T} */(content_v);
+            let connected_node = undefined;
+    
+            if (this.__content_is_Node) {
+                connected_node = /** @type {T} */(content_v);
+            }
+            else {
+                connected_node = this.$__generateNode(content_v);
+            }
+    
+            if (this.visible.getValue()) {
+                this.connected_node = connected_node;
+                __decideRender(this, renderTarget, position);
+            }
+            else 
+                this.__visible_cached_node = connected_node;
         }
-        else {
-            connected_node = this.$__generateNode(content_v);
-        }
-
-        if (this.visible.getValue()) {
-            this.connected_node = connected_node;
-            __decideRender(this, renderTarget, position);
-        }
-        else 
-            this.__visible_cached_node = connected_node;
 
         if (_storing) {
             /* @ts-ignore */
             this.__rendered_target = renderTarget;
             this.__rendered_position = position;
+            this.$__mounted();
         }
-
-        this.isMounted = true;
-        // mount event dispatch
     }
 
     reload() {
-        super.reload();
+        let updated = false;
 
-        const visible_state = this.$__getReloadedVisible();
+        updated ||= this.refs.update();
+
+        const life_events = this.life_events;
+        if(!this.isMounted) 
+            updated ||= life_events.mount.updateAll();
+        updated ||= life_events.unmount.updateAll(); 
 
 
         if (this.content.updateValue()) {
-            this.#reloadTrue(visible_state);
+            this.#reloadTrue(this.$__getReloadedVisible());
+            updated = true;
         }
-        else if (visible_state.visible) {
-            this.$__showLogic();
+        else if (/* visibleIsChanged */this.visible.updateValue()) {
+            if (/* visible */this.visible.getValue()) {
+                this.connected_node = this.__visible_cached_node;
+                this.__visible_cached_node = undefined;
+                this.$__showLogic();
+                updated = true;
+            }
+            else 
+                this.hide();
         }
+
+
+        if (updated) life_events.update.executeAll();
+
+        life_events.update.updateAll();
     }
     /**
      * @param {{ 
      *  visible: boolean, 
      *  target: "connected_node" | "__visible_cached_node" 
-     * }} visible 
+     * }} visible
      */
     #reloadTrue({ visible, target }) {
+
         this.#setContentType();
     
         const val = this.content.getValue();
@@ -1930,7 +2024,7 @@ export class EliceContent extends EliceNode {
 
 
 /**
- * @extends {EliceContent<Text>}
+ * @extends {EliceContent<Text, EliceText>}
  */
 export class EliceText extends EliceContent {
 
@@ -1942,7 +2036,7 @@ export class EliceText extends EliceContent {
 
 
 /**
- * @extends {EliceContent<Comment>}
+ * @extends {EliceContent<Comment, EliceComment>}
  */
 export class EliceComment extends EliceContent {
 

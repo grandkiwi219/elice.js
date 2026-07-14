@@ -23,7 +23,7 @@ declare global {
         style?: EliceStyleValue | EliceStyleGenerator;
         className?: EliceClassValue | EliceClassGenerator;
         on?: 
-            EliceOnNodeState<Elice>
+            EliceOnLife<Elice>
             & EliceOn<keyof HTMLElementEventMap>
             & EliceOnString;
         visible?: boolean | EliceGeneratorItem<boolean>;
@@ -32,19 +32,12 @@ declare global {
     }
 
     interface EliceContentAttributes<E extends EliceNode<any>> extends Record <string, any> {
-        on?: EliceOnNodeState<E>;
+        on?: EliceOnLife<E>;
         visible?: boolean | EliceGeneratorItem<boolean>;
         refs?: EliceRefListValue;
     }
 
     // Elice Event
-
-    type EliceOnNodeState<E extends EliceNode<any>> = {
-        mount?: (this: E) => any;
-        unmount?: (this: E) => any;
-        update?: (this: E) => any;
-    }
-
 
     type EliceOnListener<K extends keyof HTMLElementEventMap> = (ev: HTMLElementEventMap[K]) => any;
 
@@ -60,7 +53,7 @@ declare global {
             undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions)
         ]
         | [
-            () => EliceOnListener<K>, 
+            () => EliceOnListener<K> | undefined, 
             undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions),
             true
         ];
@@ -80,7 +73,7 @@ declare global {
             undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions)
         ]
         | [
-            () => EliceOnListenerString, 
+            () => EliceOnListenerString | undefined, 
             undefined | useCaptureBoolean | AddEventListenerOptions | (() => useCaptureBoolean | AddEventListenerOptions),
             true
         ];
@@ -91,6 +84,22 @@ declare global {
     type CustomEventKey = string & {};
 
 
+    // Elice Life Event
+
+    type EliceLifeEventType = "mount" | "unmount" | "update";
+
+    type EliceOnLife<E extends EliceNode<any>> 
+        = QRecord<EliceLifeEventType, EliceOnLifeListenerValue<E>>;
+
+    type EliceOnLifeListener<E extends EliceNode<any>> = (this: E) => any;
+
+    type EliceOnLifeListenerValue<E extends EliceNode<any>> =
+        EliceOnLifeListener<E> 
+        | [EliceOnLifeListener<E>]
+        | [() => EliceOnLifeListener<E> | undefined, true]
+        | [() => EliceOnLifeListener<E> | undefined, any, true]
+
+
     // Elice Ref
 
     type EliceRefListValue = EliceRefBase[] | Set<EliceRefBase>;
@@ -99,7 +108,7 @@ declare global {
 
     // Elice
 
-    type EliceChild = Elice | EliceText | EliceComment | EliceNode<any>;
+    type EliceChild = Elice | EliceText | EliceComment | EliceNode<any, any>;
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
     type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;

@@ -33,9 +33,9 @@ export class EliceWildGenerator {
 
     /**
      * @param {G} [new_generator]
-     * @param {boolean} [new_generator_is_function=false] 
+     * @param {boolean} [new_generator_is_function=typeof new_generator === 'function'] 
      */
-    setGenerator(new_generator = undefined, new_generator_is_function = false) {
+    setGenerator(new_generator = undefined, new_generator_is_function = (typeof new_generator === 'function')) {
         this.$__generator_is_function = new_generator_is_function;
         this.$__generator = new_generator;
     }

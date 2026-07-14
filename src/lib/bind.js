@@ -1,6 +1,13 @@
+import { EliceLifeEvent } from "../EliceEvent.js";
+
+/**
+ * @import { EliceNode } from "../Elice.js"
+ */
+
 /**
  * @import { EliceProperty } from "../EliceProperty.js"
  */
+
 
 /**
  * @template {EliceProperty} E
@@ -19,4 +26,22 @@ export function __bindInitValue(value, ElProp) {
         fn = undefined;
     }
     return new ElProp(val, fn);
+}
+
+/**
+ * @template {EliceNode<any>} T
+ * @param {EliceNode<any>} elice 
+ * @param {EliceLifeEventType} life_event_name 
+ * @param {EliceOnLifeListenerValue<T>} [life_event] 
+ */
+export function __bindLifeEvent(elice, life_event_name, life_event) {
+    if (life_event) {
+        if (Array.isArray(life_event)) {
+            // @ts-ignore
+            elice.life_events[life_event_name].set(life_event, new EliceLifeEvent(elice, ...life_event))
+        }
+        else {
+            elice.life_events[life_event_name].set(life_event, new EliceLifeEvent(elice, life_event));
+        }
+    }
 }
