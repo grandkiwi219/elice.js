@@ -1,6 +1,6 @@
 import { EliceAttribute, EliceClass, EliceStyle, EliceTag, EliceVisible, EliceXmlNS } from "./EliceProperty.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
-import { __bindChildXmlns, __bindInitValue, __bindLifeEvent, __decideRender, __decideXmlNS, __findPrevChildBy, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
+import { __bindInitValue, __bindLifeEvent, __decideRender, __decideXmlNS, __findPrevChildBy, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
 import { EliceEventMap, EliceLifeEventMap } from "./EliceEvent.js";
@@ -83,6 +83,7 @@ export class EliceNode {
     connected_node = undefined;
     /** @type {T | undefined} */
     __visible_cached_node = undefined;
+
     /** @type {HTMLElement | Element | undefined} */
     __rendered_target = undefined;
     /** @type {EliceRenderPosition} */
@@ -405,6 +406,11 @@ export class EliceNode {
      * @returns {void} 
      */
     cleanup(renderTarget = undefined, _progressive = false) {
+        const life_events = this.life_events;
+
+        this.isUnmounted = true;
+        life_events.unmount.executeAll();
+
         unregisterInParent: if (!_progressive && this.parent) {
             if (this.connected_node) 
                 this.$__hideLogic();
@@ -432,13 +438,8 @@ export class EliceNode {
         this.refs.cleanup();
         this.visible.cleanup();
 
-        const life_events = this.life_events;
-
         life_events.mount.cleanup();
         life_events.update.cleanup();
-
-        this.isUnmounted = true;
-        life_events.unmount.executeAll();
         life_events.unmount.cleanup();
     }
 
@@ -579,7 +580,6 @@ export class Elice extends EliceNode {
         this.className = __bindInitValue(className, EliceClass);
         
         this.xmlns = __bindInitValue(xmlns, EliceXmlNS);
-        this.#__setupForTag();
 
         for (const dt in data) {
             this.attributes.push({ 
@@ -1132,10 +1132,8 @@ export class Elice extends EliceNode {
 
                     const fragment = document.createDocumentFragment();
 
-                    for (let i = 0; i < result.length; i++) {
-                        __bindChildXmlns(this, result[i]);
+                    for (let i = 0; i < result.length; i++)
                         result[i].render(fragment, undefined, false);
-                    }
 
                     this.connected_node.insertBefore(
                         fragment, 
@@ -1145,7 +1143,6 @@ export class Elice extends EliceNode {
                     this.$__mountedChildChildren(result);
                 }
                 else {
-                    __bindChildXmlns(this, result);
                     this.#__replaceChildWithCheckingPosition(result, base_last_child);
                     result.$__mounted();
                 }
@@ -1203,6 +1200,7 @@ export class Elice extends EliceNode {
     render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
 
         const tag_v = this.tag.getValue();
+        this.#__setupForTag(tag_v);
 
         if (!tag_v) return;
 
@@ -1215,12 +1213,10 @@ export class Elice extends EliceNode {
             if (child) {
                 if (Array.isArray(child)) {
                     for (let j = 0; j < child.length; j++) {
-                        __bindChildXmlns(this, child[j]);
                         child[j].render(fragment, undefined, false);
                     }
                 }
                 else {
-                    __bindChildXmlns(this, child);
                     child.render(fragment, undefined, false);
                 }
             }
@@ -1482,10 +1478,8 @@ export class Elice extends EliceNode {
                         const cChild = child[j];
                         if (cChild.connected_node)
                             fragment.appendChild(cChild.connected_node);
-                        else if (!cChild.isMounted) {
-                            __bindChildXmlns(this, cChild);
+                        else if (!cChild.isMounted)
                             cChild.render(fragment, undefined, false);
-                        }
                     }
 
                     continue;
@@ -1493,10 +1487,8 @@ export class Elice extends EliceNode {
 
                 if (child.connected_node) 
                     fragment.appendChild(child.connected_node);
-                if (!child.isMounted) {
-                    __bindChildXmlns(this, child);
+                if (!child.isMounted)
                     child.render(fragment, undefined, false);
-                }
             }
         }
 
@@ -1592,6 +1584,10 @@ export class Elice extends EliceNode {
             return '';
         }
         : function(elice) {
+            if (elice.isMounted) {
+                return elice.connected_node?.outerHTML ?? '';
+            }
+
             const tag = elice.tag.getValue();
 
             if (typeof tag === "string") {
@@ -1709,10 +1705,16 @@ export class Elice extends EliceNode {
 
 
 
-    #__setupForTag() {
+    /**
+     * @param {EliceTagValue} tag_v 
+     */
+    #__setupForTag(tag_v = this.tag.getValue()) {
         let tmp_xmlns = undefined;
 
-        const tag_v = this.tag.getValue();
+        const xmlns_value = this.xmlns.getValue();
+        if (xmlns_value === undefined && this.parent)
+            this.xmlns.setValue(this.parent.xmlns.getValue());
+
         switch (typeof tag_v) {
             case "string": {
                 this.__tag_is_HTMLElement = false;

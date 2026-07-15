@@ -141,12 +141,12 @@ export class EliceRefList {
     }
 
     cleanup() {
-        /* @ts-ignore */
-        this.#connected_elice = undefined;
-        this.generator.setGenerator();
-
         this.#list.forEach(i => i.__disconnectElice(this.#connected_elice));
         /* @ts-ignore */
         this.#list = undefined;
+        
+        /* @ts-ignore */
+        this.#connected_elice = undefined;
+        this.generator.setGenerator();
     }
 }

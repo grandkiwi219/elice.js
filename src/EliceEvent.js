@@ -410,7 +410,12 @@ export class EliceLifeEvent {
 
     execute() {
         if (this.#listener) {
-            this.#listener.call(this.#connected_elice);   
+            try {
+                this.#listener.call(this.#connected_elice);   
+            } catch (error) {
+                console.error(error);
+                return false;
+            }
             return true;
         }
         return false;
@@ -436,7 +441,7 @@ export class EliceLifeEvent {
 
     cleanup() {
         // @ts-ignore
-        this.#connected_elice = this.#listener = this.#options = undefined;
+        this.#connected_elice = this.#listener = undefined;
 
         this.#listenerGenerator.setGenerator(undefined, false);
     }

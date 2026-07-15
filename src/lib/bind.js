@@ -46,14 +46,3 @@ export function __bindLifeEvent(elice, life_event_name, life_event) {
         }
     }
 }
-
-/**
- * @param {Elice} elice 
- * @param {EliceChild} child 
- */
-export function __bindChildXmlns(elice, child) {
-    if (child.type === EliceType.Elice) {                            
-        const xmlns = /** @type {Elice} */(child).xmlns;
-        xmlns.setValue(xmlns.getValue() || elice.xmlns.getValue());
-    }
-}
