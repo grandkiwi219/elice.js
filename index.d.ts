@@ -31,7 +31,7 @@ declare global {
         data?: Record<string, any>;
     }
 
-    interface EliceContentAttributes<E extends EliceNode<any>> extends Record <string, any> {
+    interface EliceContentAttributes<E extends EliceNode<any, any>> extends Record <string, any> {
         on?: EliceOnLife<E>;
         visible?: boolean | EliceGeneratorItem<boolean>;
         refs?: EliceRefListValue;
@@ -88,12 +88,12 @@ declare global {
 
     type EliceLifeEventType = "mount" | "unmount" | "update";
 
-    type EliceOnLife<E extends EliceNode<any>> 
+    type EliceOnLife<E extends EliceNode<any, any>> 
         = QRecord<EliceLifeEventType, EliceOnLifeListenerValue<E>>;
 
-    type EliceOnLifeListener<E extends EliceNode<any>> = (this: E) => any;
+    type EliceOnLifeListener<E extends EliceNode<any, any>> = (this: E) => any;
 
-    type EliceOnLifeListenerValue<E extends EliceNode<any>> =
+    type EliceOnLifeListenerValue<E extends EliceNode<any, any>> =
         EliceOnLifeListener<E> 
         | [EliceOnLifeListener<E>]
         | [() => EliceOnLifeListener<E> | undefined, true]

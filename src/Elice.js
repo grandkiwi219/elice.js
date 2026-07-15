@@ -1,23 +1,19 @@
 import { EliceAttribute, EliceClass, EliceStyle, EliceTag, EliceVisible, EliceXmlNS } from "./EliceProperty.js";
 import { convertToEscape, isClient, isServer } from "./utils/index.js";
-import { __bindInitValue, __bindLifeEvent, __decideRender, __decideXmlNS, __findPrevChildBy, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
+import { __bindChildXmlns, __bindInitValue, __bindLifeEvent, __decideRender, __decideXmlNS, __findPrevChildBy, __generateElement, __replaceAndFindNext, __replaceBetweenThisAndUntilIndex } from "./lib/index.js";
 import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
-import { EliceEventMap, EliceLifeEvent, EliceLifeEventMap } from "./EliceEvent.js";
+import { EliceEventMap, EliceLifeEventMap } from "./EliceEvent.js";
 
 // NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
 
-    /* 우선순위: 하 */
-
-// TODO: 자식이 부모의 xmlns 따라가게 하기
-
-    /* 우선순위: 상 */
-
-// hydrate
+    /* - - - */
 
 // TODO: EliceNode -> 데이터 이전 method?
 
 // #__reloadDynamicChildren 작성
+
+// hydrate
 
 
 /**
@@ -47,7 +43,7 @@ export class EliceNode {
      * @virtual
      */
     $__mounted() {
-        if(this.isMounted) return;
+        if (this.isMounted) return;
 
         this.isMounted = true;
         this.life_events.mount.executeAll();
@@ -150,7 +146,7 @@ export class EliceNode {
         updated ||= this.refs.update();
 
         const life_events = this.life_events;
-        if(!this.isMounted) 
+        if (!this.isMounted) 
             updated ||= life_events.mount.updateAll();
         updated ||= life_events.unmount.updateAll();
 
@@ -462,7 +458,7 @@ export class Elice extends EliceNode {
 
 
     $__mounted() {
-        if(this.isMounted) return;
+        if (this.isMounted) return;
 
         this.isMounted = true;
         this.life_events.mount.executeAll();
@@ -1136,14 +1132,20 @@ export class Elice extends EliceNode {
 
                     const fragment = document.createDocumentFragment();
 
-                    for (let i = 0; i < result.length; i++)
+                    for (let i = 0; i < result.length; i++) {
+                        __bindChildXmlns(this, result[i]);
                         result[i].render(fragment, undefined, false);
+                    }
 
-                    this.connected_node.insertBefore(fragment, /** @type {EliceChild} */(this.#__temp_child).next?.connected_node || null);
+                    this.connected_node.insertBefore(
+                        fragment, 
+                        /** @type {EliceChild} */(this.#__temp_child).next?.connected_node || null
+                    );
 
                     this.$__mountedChildChildren(result);
                 }
                 else {
+                    __bindChildXmlns(this, result);
                     this.#__replaceChildWithCheckingPosition(result, base_last_child);
                     result.$__mounted();
                 }
@@ -1213,10 +1215,12 @@ export class Elice extends EliceNode {
             if (child) {
                 if (Array.isArray(child)) {
                     for (let j = 0; j < child.length; j++) {
+                        __bindChildXmlns(this, child[j]);
                         child[j].render(fragment, undefined, false);
                     }
                 }
                 else {
+                    __bindChildXmlns(this, child);
                     child.render(fragment, undefined, false);
                 }
             }
@@ -1261,7 +1265,7 @@ export class Elice extends EliceNode {
         reloaded ||= this.refs.update();
 
         const life_events = this.life_events;
-        if(!this.isMounted) 
+        if (!this.isMounted) 
             reloaded ||= life_events.mount.updateAll();
         reloaded ||= life_events.unmount.updateAll();
 
@@ -1337,17 +1341,17 @@ export class Elice extends EliceNode {
 
             if (!visible) {
                 this.#__attachChildren(new_connected_node);
+                this.$__mountedChildren();
             }
             else if (disconnected_node && disconnected_node.isConnected) {
                 disconnected_node.replaceWith(new_connected_node);
                 this.#__attachChildren(new_connected_node);
+                this.$__mountedChildren();
             }
             else {
                 this.#__attachChildren(new_connected_node);
-
                 this.$__showLogic();
-
-                // isMounted 가 false 인 애들은 true 로 변경하고 on 시키는 로직
+                this.$__mountedChildren();
             }
 
             this.#__cleanupGarbage();
@@ -1476,10 +1480,12 @@ export class Elice extends EliceNode {
 
                     for (let j = 0; j < child.length; j++) {
                         const cChild = child[j];
-                        if (cChild.connected_node) 
+                        if (cChild.connected_node)
                             fragment.appendChild(cChild.connected_node);
-                        else if (!cChild.isMounted)
-                            cChild.render(fragment);
+                        else if (!cChild.isMounted) {
+                            __bindChildXmlns(this, cChild);
+                            cChild.render(fragment, undefined, false);
+                        }
                     }
 
                     continue;
@@ -1487,15 +1493,15 @@ export class Elice extends EliceNode {
 
                 if (child.connected_node) 
                     fragment.appendChild(child.connected_node);
-                if (!child.isMounted)
-                    child.render(fragment);
+                if (!child.isMounted) {
+                    __bindChildXmlns(this, child);
+                    child.render(fragment, undefined, false);
+                }
             }
         }
 
         /** @type {HTMLElement | Element} */
         target.appendChild(fragment);
-        
-        this.$__mountedChildren();
     }
 
     /**
@@ -1839,7 +1845,7 @@ export class EliceContent extends EliceNode {
         updated ||= this.refs.update();
 
         const life_events = this.life_events;
-        if(!this.isMounted) 
+        if (!this.isMounted) 
             updated ||= life_events.mount.updateAll();
         updated ||= life_events.unmount.updateAll(); 
 

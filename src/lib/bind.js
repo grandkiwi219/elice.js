@@ -1,7 +1,8 @@
 import { EliceLifeEvent } from "../EliceEvent.js";
+import { EliceType } from "../types/enum.js";
 
 /**
- * @import { EliceNode } from "../Elice.js"
+ * @import { Elice, EliceNode } from "../Elice.js"
  */
 
 /**
@@ -43,5 +44,16 @@ export function __bindLifeEvent(elice, life_event_name, life_event) {
         else {
             elice.life_events[life_event_name].set(life_event, new EliceLifeEvent(elice, life_event));
         }
+    }
+}
+
+/**
+ * @param {Elice} elice 
+ * @param {EliceChild} child 
+ */
+export function __bindChildXmlns(elice, child) {
+    if (child.type === EliceType.Elice) {                            
+        const xmlns = /** @type {Elice} */(child).xmlns;
+        xmlns.setValue(xmlns.getValue() || elice.xmlns.getValue());
     }
 }
