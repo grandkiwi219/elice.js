@@ -4,32 +4,67 @@ import { EliceRenderPosition } from "../types/enum.js";
  * @import { EliceNode } from "../Elice.js"
  */
 
+const {
+    beforebegin,
+    afterbegin,
+    beforeend,
+    afterend
+} = EliceRenderPosition;
+
 /**
  * @param {EliceNode} elice 
- * @param {HTMLElement | Element | Text | Comment | DocumentFragment} renderTarget 
- * @param {EliceRenderPosition} position 
+ * @param {AllowedNode | DocumentFragment} renderTarget 
+ * @param {EliceRenderPosition} position
  */
-export function __decideRender(elice, renderTarget, position = EliceRenderPosition.beforeend) {
+export function __decideRender(elice, renderTarget, position) {
     switch (position) {
-        case EliceRenderPosition.beforebegin:
+        case beforebegin:
             /** @type {HTMLElement | Element | Text | Comment} */
             (renderTarget).before(/** @type {AllowedNode} */ (elice.connected_node));
-            break;
+            return;
 
-        case EliceRenderPosition.afterbegin:
+        case afterbegin:
             /** @type {HTMLElement | Element | DocumentFragment} */ 
             (renderTarget).prepend(/** @type {AllowedNode} */ (elice.connected_node));
-            break;
+            return;
 
-        case EliceRenderPosition.afterend: 
+        case beforeend:
+            /** @type {HTMLElement | Element | DocumentFragment} */
+            (renderTarget).appendChild(/** @type {AllowedNode} */ (elice.connected_node));
+            return;
+
+        case afterend: 
             /** @type {HTMLElement | Element | Text | Comment} */
             (renderTarget).after(/** @type {AllowedNode} */ (elice.connected_node));
-            break;
+            return;
 
         default:
             /** @type {HTMLElement | Element | DocumentFragment} */
             (renderTarget).appendChild(/** @type {AllowedNode} */ (elice.connected_node));
-            break;
+            return;
+    }
+}
+
+/**
+ * @param {AllowedNode} renderTarget 
+ * @param {EliceRenderPosition} position
+ * @returns {ChildNode | null}
+ */
+export function __decideHydrateTarget(renderTarget, position) {
+    switch (position) {
+        case beforebegin:
+            return renderTarget.previousSibling;
+
+        case afterbegin:
+            return renderTarget.firstChild;
+
+        case beforeend:
+            return renderTarget.lastChild;
+
+        case afterend:
+            return renderTarget.nextSibling;
+        
+        default: return null;
     }
 }
 

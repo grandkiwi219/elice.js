@@ -33,9 +33,9 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
         /** @type {El | ElContent<EliceText> | ElContent<EliceComment>} */
         returnsPlaceholderEl = placeholderEl.elice;
 
-        const proto_render = returnsPlaceholderEl.render;
-        returnsPlaceholderEl.render = function(...args) {
-            proto_render.apply(this, args);
+        const proto_mounted = returnsPlaceholderEl.$__mounted;
+        returnsPlaceholderEl.$__mounted = function(...args) {
+            proto_mounted.apply(this, args);
             remoteController();
         }
 
@@ -49,15 +49,15 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
     }
     else {
         returnsPlaceholderEl = new EliceNode();
-        returnsPlaceholderEl.render = function(...args) {
-            EliceNode.prototype.render.apply(this, args);
+        returnsPlaceholderEl.$__mounted = function(...args) {
+            EliceNode.prototype.$__mounted.apply(this, args);
             remoteController();
         }
         returnsPlaceholderEl.cleanup = function(...args) {
             if (availableAbort)
                 abortController.abort();
             // @ts-ignore
-            EliceNode.prototype.render.apply(this, args);
+            EliceNode.prototype.$__mounted.apply(this, args);
         }
     }
 

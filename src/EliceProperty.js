@@ -272,10 +272,6 @@ export class EliceClass extends EliceProperty {
         this._value = value.split(" ");
     }
 
-    toString() {
-        return this.#str_value;
-    }
-
     cleanup() {
         super.cleanup();
         this.#init_class = undefined;

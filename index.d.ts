@@ -1,5 +1,5 @@
 import * as CSS from "csstype";
-import { Elice, EliceNode, EliceComment, EliceText } from "./src/Elice.js";
+import { Elice, EliceNode, EliceComment, EliceText, EliceContent } from "./src/Elice.js";
 import { EliceRefBase } from "./src/EliceRef.js";
 
 declare global {
@@ -108,14 +108,14 @@ declare global {
 
     // Elice
 
-    type EliceChild = Elice | EliceText | EliceComment | EliceNode<any, any>;
+    type EliceChild = Elice | EliceText | EliceComment | EliceContent<any, any> | EliceNode<any, any>;
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
     type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;
     type AllowedEliceChild = AllowedEliceChild[] | AllowedDynamicEliceChild | El | ElContent<EliceText> | ElContent<EliceComment> | EliceChild | AllowedEliceType;
     type AllowedDynamicEliceChild = () => AllowedEliceChild;
 
-    type AllowedNode = HTMLElement | Element | Text | Comment;
+    type AllowedNode = HTMLElement | Element | Text | Comment | ChildNode;
 
 
     // HTML attribute
