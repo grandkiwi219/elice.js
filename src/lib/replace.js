@@ -18,19 +18,17 @@ export function __replaceBetweenThisAndUntilIndex(elice, prev_target, until_inde
 
         let uci = p_c_children.length - 1;
 
-        let skip = false;
+        const isInternalArr = elice.child_index === until_index;
 
-        if (elice.child_index === until_index) {
-            if (until_children_index > -1)
-                uci = until_children_index;
-            skip = true;
+        if (isInternalArr && until_children_index > -1) {
+            uci = until_children_index;
         }
 
         for (let i = elice.children_index + 1; i <= uci; i++) {
             p_c_children[i].prev = prev_target;
         }
 
-        if (skip) return;
+        if (isInternalArr) return;
     }
 
     if (until_children_index > -1) {

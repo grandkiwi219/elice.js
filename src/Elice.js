@@ -13,8 +13,6 @@ import { EliceEventMap, EliceLifeEventMap } from "./EliceEvent.js";
 
 // #__reloadDynamicChildren 작성
 
-// hydrate
-
 
 /**
  * @template {AllowedNode} T
@@ -121,29 +119,55 @@ export class EliceNode {
      * @abstract
      * @returns {boolean} 
      */
-    isHidden() { return true; }
+    isHidden() { return !this.connected_node && !this.visible.getValue(); }
 
     /**
-     * @virtual
-     * @param {AllowedNode | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
+     * @param {AllowedNode} [renderTarget=document.body] if Text, Comment, select position beforebegin, afterend.
      * @param {number} [position=EliceRenderPosition.beforeend] 
-     * @param {boolean} [_storing=true] static param
-     * @returns {void}
      */
-    render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
-        if (_storing) {
+    render(renderTarget = document.body, position = EliceRenderPosition.beforeend) {
+        this.$__render(renderTarget, position);
+
+        /* @ts-ignore */
+        this.__rendered_target = renderTarget;
+        this.__rendered_position = position;
+        this.$__mounted();
+    }
+
+    /**
+     * targetNode 의 자리를 대체합니다.
+     * 
+     * 단, EliceNode 가 connected_node 가 undefined 인 경우 targetNode 가 그 자리를 대체합니다.
+     * @virtual
+     * @param {T} targetNode 
+     */
+    renderReplaceWith(targetNode) {
+
+        if (!this.connected_node && targetNode?.isConnected) {
+
+            this.$__render(targetNode.parentElement || document.body);
+            this.connected_node = /** @type {T} */(targetNode);
             /* @ts-ignore */
-            this.__rendered_target = renderTarget;
-            this.__rendered_position = position;
-            this.$__mounted();
+            this.visible._value = true;
+            this.$__showLogic();
         }
+
+        this.__rendered_target = targetNode?.parentElement || document.body;
+        this.__rendered_position = EliceRenderPosition.beforeend;
+        this.$__mounted();
     }
 
     /**
      * @virtual
-     * @param {AllowedNode} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
+     * @param {AllowedNode | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend.
      * @param {number} [position=EliceRenderPosition.beforeend] 
-     * @returns {void}
+     * @param {(connected_node: T) => void} [rendering=() => undefined]  
+     */
+    $__render(renderTarget = document.body, position = EliceRenderPosition.beforeend, rendering = () => undefined) {}
+
+    /**
+     * @param {AllowedNode} [renderTarget=document.body] if Text, Comment, select position beforebegin, afterend.
+     * @param {number} [position=EliceRenderPosition.beforeend] 
      */
     hydrate(renderTarget = document.body, position = EliceRenderPosition.beforeend) {
 
@@ -158,6 +182,10 @@ export class EliceNode {
             if (target) {
                 this.$__hydrateWith(/** @type {T} */(target));
             }
+            else {
+                this.$__render(renderTarget, position);
+                return;
+            }
         }
 
         this.__rendered_target = renderTarget;
@@ -166,7 +194,6 @@ export class EliceNode {
     }
 
     /**
-     * @virtual
      * @param {T} targetNode 
      */
     hydrateWith(targetNode) {
@@ -180,11 +207,12 @@ export class EliceNode {
             this.$__hydrateWith(targetNode);
         }
 
-        this.__rendered_target = targetNode.parentElement ?? undefined;
+        this.__rendered_target = targetNode.parentElement || undefined;
         this.$__mounted();
     }
 
     /** 
+     * @virtual
      * @protected
      * @return {boolean}
      */
@@ -194,7 +222,7 @@ export class EliceNode {
 
     /**
      * @virtual
-     * @param {AllowedNode} node 
+     * @param {T} node 
      * @returns {boolean}
      */
     $__hydrateWith(node) {
@@ -1212,7 +1240,7 @@ export class Elice extends EliceNode {
                     const fragment = document.createDocumentFragment();
 
                     for (let i = 0; i < result.length; i++)
-                        result[i].render(fragment, undefined, false);
+                        result[i].$__render(fragment);
 
                     this.connected_node.insertBefore(
                         fragment, 
@@ -1245,13 +1273,13 @@ export class Elice extends EliceNode {
      */
     #__replaceChildWithCheckingPosition(result, base_last_child) {
         if (result.next?.connected_node?.isConnected) {
-            result.render(result.next.connected_node, EliceRenderPosition.beforebegin, false);
+            result.$__render(result.next.connected_node, EliceRenderPosition.beforebegin);
         }
         else if (base_last_child?.connected_node?.isConnected) {
-            result.render(base_last_child.connected_node, EliceRenderPosition.afterend, false);
+            result.$__render(base_last_child.connected_node, EliceRenderPosition.afterend);
         }
         else {
-            result.render(this.connected_node, undefined, false);
+            result.$__render(this.connected_node);
         }
     }
 
@@ -1272,39 +1300,41 @@ export class Elice extends EliceNode {
 
 
     /**
-     * @param {AllowedNode | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
-     * @param {number} [position=EliceRenderPosition.beforeend] 
-     * @param {boolean} [_storing=true] 
-     */
-    render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
-        this.$__render(renderTarget, position, _storing);
-    }
-    /**
-     * @param {HTMLElement | Element | ChildNode} targetNode 
+     * @param {HTMLElement | Element} targetNode 
      */
     renderReplaceWith(targetNode) {
+        this.__rendered_target = targetNode?.parentElement || document.body;
+        this.__rendered_position = EliceRenderPosition.beforeend;
+
         this.$__render(
-            targetNode.parentElement || document.body,
-            EliceRenderPosition.beforeend,
-            true,
+            this.__rendered_target,
+            this.__rendered_position,
             (connected_node) => targetNode.replaceWith(connected_node)
         );
+
+        if (!this.connected_node && targetNode?.isConnected) {
+            this.connected_node = targetNode;
+            /* @ts-ignore */
+            this.visible._value = true;
+            this.$__showLogic();
+            this.tag.setValue(targetNode.tagName);
+        }
+
+        this.$__mounted();
     }
+
     /**
-     * @protected
      * @param {AllowedNode | DocumentFragment} [renderTarget=document.body] 
      * @param {number} [position=EliceRenderPosition.beforeend] 
-     * @param {boolean} [_storing=true]
      * @param {(connected_node: HTMLElement | Element) => void} [rendering=() => __decideRender(this, renderTarget, position)]  
      */
     $__render(
         renderTarget = document.body,
         position = EliceRenderPosition.beforeend, 
-        _storing = true,
-        rendering = () => __decideRender(this, renderTarget, position)
+        rendering = () => __decideRender(this, renderTarget, position),
     ) {
         const tag_v = this.tag.getValue();
-        this.#__setupForTag(tag_v);
+        this.$__setupForTag(tag_v);
 
         if (!tag_v) return;
 
@@ -1332,14 +1362,8 @@ export class Elice extends EliceNode {
             }
 
         }
-
-        if (_storing) {
-            /* @ts-ignore */
-            this.__rendered_target = renderTarget;
-            this.__rendered_position = position;
-            this.$__mounted();
-        }
     }
+
     /**
      * @protected
      * @param {AllowedNode | DocumentFragment | undefined} render_target 
@@ -1355,11 +1379,11 @@ export class Elice extends EliceNode {
             if (child) {
                 if (Array.isArray(child)) {
                     for (let j = 0; j < child.length; j++) {
-                        child[j].render(render_target, undefined, false);
+                        child[j].$__render(render_target);
                     }
                 }
                 else {
-                    child.render(render_target, undefined, false);
+                    child.$__render(render_target);
                 }
             }
         }
@@ -1378,7 +1402,7 @@ export class Elice extends EliceNode {
     }
 
     /**
-     * @param {HTMLElement | Element | ChildNode} node 
+     * @param {HTMLElement | Element} node 
      * @returns {boolean}
      */
     $__hydrateWith(node) {
@@ -1399,18 +1423,30 @@ export class Elice extends EliceNode {
                     break processing;
                 }
 
-                const child = iteratorChild.value;
+                const child = /** @type {IteratorYieldResult<EliceChild>} */(iteratorChild).value;
 
                 if (child.isHidden()) continue;
 
-                child.$__hydrateWith(childNode);
+                if (child.$__hydrateWith(/** @type {HTMLElement | Element} */(childNode))) break;
 
-                break;
+                error = true;
+                break processing;
             }
         }
 
         // under
-        if (!traversedChildren.next().done) error = true;
+        while (true) {
+            const remaining = traversedChildren.next();
+
+            if (remaining.done) break;
+
+            const remainingChild = /** @type {IteratorYieldResult<EliceChild>} */(remaining).value;
+
+            if (!remainingChild.isHidden()) {
+                error = true;
+                break;
+            }
+        }
 
         if (error)
             this.renderReplaceWith(node);
@@ -1497,7 +1533,7 @@ export class Elice extends EliceNode {
     #__replaceElement(visible, target) {
 
         this.xmlns.updateValue();
-        this.#__setupForTag();
+        this.$__setupForTag();
 
         const new_connected_node = __generateElement(
             this.tag.getValue(), 
@@ -1525,18 +1561,17 @@ export class Elice extends EliceNode {
 
             if (!visible) {
                 this.#__attachChildren(new_connected_node);
-                this.$__mountedChildren();
             }
             else if (disconnected_node && disconnected_node.isConnected) {
                 disconnected_node.replaceWith(new_connected_node);
                 this.#__attachChildren(new_connected_node);
-                this.$__mountedChildren();
             }
             else {
                 this.#__attachChildren(new_connected_node);
                 this.$__showLogic();
-                this.$__mountedChildren();
             }
+
+            this.$__mountedChildren();
 
             this.#__cleanupGarbage();
         }
@@ -1667,7 +1702,7 @@ export class Elice extends EliceNode {
                         if (cChild.connected_node)
                             fragment.appendChild(cChild.connected_node);
                         else if (!cChild.isMounted)
-                            cChild.render(fragment, undefined, false);
+                            cChild.$__render(fragment);
                     }
 
                     continue;
@@ -1676,7 +1711,7 @@ export class Elice extends EliceNode {
                 if (child.connected_node) 
                     fragment.appendChild(child.connected_node);
                 if (!child.isMounted)
-                    child.render(fragment, undefined, false);
+                    child.$__render(fragment);
             }
         }
 
@@ -1894,9 +1929,10 @@ export class Elice extends EliceNode {
 
 
     /**
+     * @protected
      * @param {EliceTagValue} tag_v 
      */
-    #__setupForTag(tag_v = this.tag.getValue()) {
+    $__setupForTag(tag_v = this.tag.getValue()) {
         let tmp_xmlns = undefined;
 
         const xmlns_value = this.xmlns.getValue();
@@ -1992,13 +2028,39 @@ export class EliceContent extends EliceNode {
     }
 
     /**
-     * @param {AllowedNode | DocumentFragment} [renderTarget=document.body] if DocumentFragment, select position afterbegin, beforeend; if Text, Comment, select position beforebegin, afterend.
-     * @param {number} [position=EliceRenderPosition.beforeend] 
-     * @param {boolean} [_storing=true] 
+     * @param {T} targetNode 
      */
-    render(renderTarget = document.body, position = EliceRenderPosition.beforeend, _storing = true) {
+    renderReplaceWith(targetNode) {
+        this.__rendered_target = targetNode?.parentElement || document.body;
+        this.__rendered_position = EliceRenderPosition.beforeend;
+
+        this.$__render(
+            this.__rendered_target,
+            this.__rendered_position,
+            (connected_node) => targetNode.replaceWith(connected_node)
+        );
+
+        if (!this.connected_node && targetNode?.isConnected) {
+            this.connected_node = targetNode;
+            /* @ts-ignore */
+            this.visible._value = true;
+            this.$__showLogic();
+            this.content.setValue(targetNode.textContent);
+        }
+
+        this.$__mounted();
+    }
+
+    /**
+     * @virtual
+     * @param {AllowedNode | DocumentFragment} [renderTarget=document.body] 
+     * @param {number} [position=EliceRenderPosition.beforeend] 
+     * @param {(connected_node: T) => void} [rendering=() => __decideRender(this, renderTarget, position)] 
+     */
+    $__render(renderTarget = document.body, position = EliceRenderPosition.beforeend, rendering = () => __decideRender(this, renderTarget, position)) {
+
         const content_v = this.content.getValue();
-        
+
         rendering: {
             
             if (content_v === undefined || content_v === null)
@@ -2015,17 +2077,10 @@ export class EliceContent extends EliceNode {
     
             if (this.visible.getValue()) {
                 this.connected_node = connected_node;
-                __decideRender(this, renderTarget, position);
+                rendering(connected_node);
             }
             else 
                 this.__visible_cached_node = connected_node;
-        }
-
-        if (_storing) {
-            /* @ts-ignore */
-            this.__rendered_target = renderTarget;
-            this.__rendered_position = position;
-            this.$__mounted();
         }
     }
 
@@ -2234,6 +2289,10 @@ export class EliceText extends EliceContent {
 
     type = EliceType.EliceText;
 
+    /**
+     * @param {Text} node 
+     * @returns {boolean}
+     */
     $__hydrateWith(node) {
         this.connected_node = /** @type {Text} */(node);
 
@@ -2243,8 +2302,14 @@ export class EliceText extends EliceContent {
         else if (this.__rendered_target) {
             if (!this.#__hydrateSplitText(node)) {
                 // recovery
-                node.splitText(node.textContent.length);
-                this.redrawing();
+                try {
+                    node.splitText(node.textContent.length);
+                    this.redrawing();
+                }
+                catch (e) {
+                    console.error(e);
+                    this.render(node?.parentElement ?? undefined);
+                }
             }
         }
 
