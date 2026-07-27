@@ -43,15 +43,17 @@ export class EliceProperty extends EliceGenerator {
      * @returns {boolean}
      */
     updateValue() {
-        if (!this.isDynamic())
-            return false;
+        if (this.isDynamic()) {
 
-        const old_value = this._value;
+            const old_value = this._value;
 
-        /* @ts-ignore */
-        this.setValue(this.getGenerator()());
+            /* @ts-ignore */
+            this.setValue(this.getGenerator()());
 
-        return old_value !== this._value;
+            return old_value !== this._value;
+        }
+
+        return false;
     }
 
     cleanup() {
@@ -80,12 +82,12 @@ export class EliceAttribute extends EliceProperty {
 import { convertToCSSStyleProperties, convertToKebabCase } from "./utils/index.js";
 
 /**
- * @extends {EliceProperty<EliceCSSStyleProperties, EliceStyleGenerator>}
+ * @extends {EliceProperty<EliceStyleValue, EliceStyleGenerator>}
  */
 export class EliceStyle extends EliceProperty {
 
-    /** @type {EliceInitStyleValue | CSSStyleProperties} */
-    #init_style = undefined;
+    /** @type {EliceInitStyleValue} */
+    #init_style = {};
 
     /**
      * @param {EliceStyleValue} [value] 
@@ -98,23 +100,27 @@ export class EliceStyle extends EliceProperty {
     }
 
     /**
-     * @param {EliceInitStyleValue | CSSStyleProperties} [style]
+     * @param {string} [style]
      */
     initStyle(style = undefined) {
-        this.#init_style = style;
+        this.#init_style = style ? convertToCSSStyleProperties(style) : {};
     }
 
     /**
-     * @returns {string}
+     * @returns {string | null}
      */
     getValueStr() {
         const val = this._value;
 
+        if (val === null) return null;
+
         if (!val) return '';
 
-        if (typeof val === 'string') return val;
+        const typeof_val = typeof val;
 
-        if (typeof val === 'object') {
+        if (typeof_val === 'string') return /** @type {string} */(val);
+
+        if (typeof_val === 'object') {
             let cssString = '';
             const keys = Object.keys(val);
 
@@ -122,7 +128,7 @@ export class EliceStyle extends EliceProperty {
                 const key = keys[i];
                 const value = val[key];
 
-                if (value != null && value !== '') {
+                if (value) {
                     if (cssString) cssString += ' ';
                     cssString += convertToKebabCase(key) + ': ' + value + ';';
                 }
@@ -167,17 +173,20 @@ export class EliceStyle extends EliceProperty {
     }
 
     updateValue() {
-        if (!this.isDynamic())
-            return false;
+        if (this.isDynamic()) {
 
-        /* @ts-ignore */
-        this.setValue(this.getGenerator()(this.#init_style));
+            /* @ts-ignore */
+            this.setValue(this.getGenerator()(this.#init_style));
 
-        return true;
+            return true;
+        }
+
+        return false;
     }
 
     cleanup() {
         super.cleanup();
+        // @ts-ignore
         this.#init_style = undefined;
     }
 
@@ -185,17 +194,17 @@ export class EliceStyle extends EliceProperty {
 
 
 /**
- * @extends {EliceProperty<EliceClassValue, EliceClassGenerator>}
+ * @extends {EliceProperty<EliceClassValue | null, EliceClassGenerator>}
  */
 export class EliceClass extends EliceProperty {
 
     /** @type {EliceInitClassValue} */
     #init_class = undefined;
-    /** @type {string} */
-    #str_value = "";
+    /** @type {string | null} */
+    #str_value = null;
 
     /**
-     * @param {EliceClassValue | string} [value] 
+     * @param {EliceClassValue | string | null} [value] 
      * @param {EliceClassGenerator} [generator] 
      */
     constructor(value, generator) {
@@ -205,21 +214,21 @@ export class EliceClass extends EliceProperty {
     }
 
     /**
-     * @param {EliceInitClassValue} [classList]
+     * @param {DOMTokenList} [classList]
      */
     initClass(classList = undefined) {
-        this.#init_class = classList;
+        this.#init_class = classList ? [...classList] : undefined;
     }
 
     /**
-     * @returns {string}
+     * @returns {string | null}
      */
     getValueStr() {
         return this.#str_value;
     }
 
     /**
-     * @param {EliceClassValue | string} [new_value]
+     * @param {EliceClassValue | string | null} [new_value]
      */
     setValue(new_value = undefined) {
         if (typeof new_value === "string") {
@@ -228,6 +237,11 @@ export class EliceClass extends EliceProperty {
 
         else if (Array.isArray(new_value)) {
             this.#filterArrayValue(new_value);
+        }
+
+        else if (new_value === null) {
+            this.#str_value = null;
+            this._value = null;
         }
 
         else if (!new_value) {
@@ -245,15 +259,17 @@ export class EliceClass extends EliceProperty {
      * @returns {boolean}
      */
     updateValue() {
-        if (!this.isDynamic())
-            return false;
+        if (this.isDynamic()) {
 
-        const old_value = this.#str_value;
+            const old_value = this.#str_value;
 
-        /* @ts-ignore */
-        this.setValue(this.getGenerator()(this.#init_class));
+            /* @ts-ignore */
+            this.setValue(this.getGenerator()(this.#init_class));
 
-        return old_value !== this.#str_value;
+            return old_value !== this.#str_value;
+        }
+
+        return false;
     }
 
     /**
@@ -343,15 +359,17 @@ export class EliceXmlNS extends EliceProperty {
     }
 
     updateValue() {
-        if (!this.isDynamic())
-            return false;
+        if (this.isDynamic()) {
 
-        const old_value = this.#URI;
+            const old_value = this.#URI;
 
-        /* @ts-ignore */
-        this.setValue(this.getGenerator()());
+            /* @ts-ignore */
+            this.setValue(this.getGenerator()());
 
-        return old_value !== this.#URI;
+            return old_value !== this.#URI;
+        }
+
+        return false;
     }
 
     /**

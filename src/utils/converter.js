@@ -1,33 +1,45 @@
 /**
  * @param {string} style_attribute 
- * @returns {EliceCSSStyleProperties | undefined}
+ * @returns {EliceCSSStyleProperties}
  */
 export function convertToCSSStyleProperties(style_attribute) {
+    if (!style_attribute) return {};
 
-    /**
-     * @type {EliceCSSStyleProperties}
-     */
     const style = {};
 
     const style_str_arr = style_attribute.split(";");
-
     let err_stack = 0;
 
-    style_str_arr.forEach(style_str => {
-        const key_value = style_str.split(":");
+    for (let i = 0; i < style_str_arr.length; i++) {
+        const style_str = style_str_arr[i].trim();
 
-        try {
-            style[key_value[0].trim()] = key_value[1].trim();
-        } catch (error) {
+        if (!style_str) continue;
+
+        const colon_index = style_str.indexOf(":");
+        if (colon_index === -1) {
+            err_stack++;
+            continue;
+        }
+
+        const key = style_str.slice(0, colon_index).trim();
+        const value = style_str.slice(colon_index + 1).trim();
+
+        if (key) {
+            style[key] = value;
+        } else {
             err_stack++;
         }
-    });
+    }
 
-    if (err_stack)
-        console.warn(`CSS formatting is required. ({${err_stack}})`);
+    if (err_stack > 0) {
+        console.warn(`CSS formatting is required. (${err_stack})`);
+    }
 
     return style;
 }
+
+
+
 
 const matchHtmlRegExp = /["'&<>]/;
 

@@ -31,7 +31,7 @@ declare global {
         data?: Record<string, any>;
     }
 
-    interface EliceContentAttributes<E extends EliceNode<any, any>> extends Record <string, any> {
+    interface EliceContentAttributes<E extends EliceNode<Node, any>> extends Record <string, any> {
         on?: EliceOnLife<E>;
         visible?: boolean | EliceGeneratorItem<boolean>;
         refs?: EliceRefListValue;
@@ -88,12 +88,12 @@ declare global {
 
     type EliceLifeEventType = "mount" | "unmount" | "update";
 
-    type EliceOnLife<E extends EliceNode<any, any>> 
+    type EliceOnLife<E extends EliceNode<Node, any>> 
         = QRecord<EliceLifeEventType, EliceOnLifeListenerValue<E>>;
 
-    type EliceOnLifeListener<E extends EliceNode<any, any>> = (this: E) => any;
+    type EliceOnLifeListener<E extends EliceNode<Node, any>> = (this: E) => any;
 
-    type EliceOnLifeListenerValue<E extends EliceNode<any, any>> =
+    type EliceOnLifeListenerValue<E extends EliceNode<Node, any>> =
         EliceOnLifeListener<E> 
         | [EliceOnLifeListener<E>]
         | [() => EliceOnLifeListener<E> | undefined, true]
@@ -108,7 +108,7 @@ declare global {
 
     // Elice
 
-    type EliceChild = Elice | EliceText | EliceComment | EliceContent<any, any> | EliceNode<any, any>;
+    type EliceChild = Elice | EliceText | EliceComment | EliceContent<Node, any> | EliceNode<Node, any>;
     type EliceChildren = EliceChild | undefined | EliceChild[];
 
     type AllowedEliceType = Node | string | number | bigint | boolean | object | undefined | null;
@@ -135,18 +135,18 @@ declare global {
 
     // El Property
 
-    type EliceStyleValue = EliceCSSStyleProperties | string;
-    type EliceInitStyleValue = EliceCSSStyleProperties | undefined;
+    type EliceStyleValue = EliceCSSStyleProperties | string | null;
+    type EliceInitStyleValue = EliceCSSStyleProperties | {};
     /** If the current environment is a browser and the target is an HTMLElement, 'init_style' exists. */
     type EliceStyleGenerator = (init_style: EliceInitStyleValue) => EliceStyleValue | undefined;
 
     type EliceClassValue = string[];
-    type EliceInitClassValue = DOMTokenList | undefined;
+    type EliceInitClassValue = string[] | undefined;
     /** If the current environment is a browser and the target is an HTMLElement, 'init_class' exists. */
-    type EliceClassGenerator = (init_class: EliceInitClassValue) => EliceClassValue | string | undefined;
+    type EliceClassGenerator = (init_class: EliceInitClassValue) => EliceClassValue | string | null | undefined;
 
     type EliceXmlNSValue = 'MathML' | 'HTML' | 'SVG' | EliceXmlNamespaceURI;
-    type EliceXmlNSGenerator = EliceGeneratorItem<EliceXmlNSValue>;
+    type EliceXmlNSGenerator = EliceGeneratorItem<EliceXmlNSValue | undefined>;
 
     type EliceTagValue = string | HTMLElement | Element | undefined;
     type EliceTagGenerator = EliceGeneratorItem<EliceTagValue>;
