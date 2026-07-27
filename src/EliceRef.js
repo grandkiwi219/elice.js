@@ -22,25 +22,25 @@ export class EliceRefBase {
     __disconnectElice(elice) {}
 }
 
-export class EliceRef {
+export class EliceRef extends EliceRefBase {
     /**
-     * @type {EliceNode | undefined} 
+     * @type {WeakRef<EliceNode> | undefined} 
      */
     #connected_elice = undefined;
 
     get elice() {
-        return this.#connected_elice;
+        return this.#connected_elice ? this.#connected_elice.deref() : undefined;
     }
 
     /** 
-     * @param {EliceNode} elice
+     * @param {WeakRef<EliceNode>} elice
      */
     __connectElice(elice) {
         this.#connected_elice = elice;
     }
 
     /**
-     * @param {EliceNode} [elice]  
+     * @param {WeakRef<EliceNode>} [elice]
      */
     __disconnectElice(elice) {
         this.#connected_elice = undefined;
@@ -49,7 +49,7 @@ export class EliceRef {
 
 export class EliceRefList {
 
-    /** @type {EliceNode} */
+    /** @type {WeakRef<EliceNode>} */
     #connected_elice;
     
     /** @type {Set<EliceRefBase>} */
@@ -62,7 +62,7 @@ export class EliceRefList {
      * @param {EliceNode} elice
      */
     constructor(elice) {
-        this.#connected_elice = elice;
+        this.#connected_elice = new WeakRef(elice);
     }
 
     /** 

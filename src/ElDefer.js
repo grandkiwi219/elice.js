@@ -1,64 +1,47 @@
-import { Elice, EliceComment, EliceNode, EliceText } from "./Elice.js";
-import { EliceRenderPosition } from "./types/enum.js";
+import { EliceNode } from "./Elice.js";
 import { isClient } from "./utils/index.js";
 
 
-const eliceAbortErrorName = "EliceAbortError";
+const eliceParentErrorName = 'EliceParentError';
+const eliceParentErrorMessage = 'Can\'t find parent Elice.';
 
-class EliceAbortError extends Error {
+class EliceParentError extends Error {
     /**
      * @param {string} message 
      */
-    constructor(message = 'Aborted') {
+    constructor(message = eliceParentErrorMessage) {
         super(message);
-        this.name = eliceAbortErrorName;
+        this.name = eliceParentErrorName;
     }
 }
 
 /**
- * @param {(abortController: AbortController, EliceAbortError: new (message: string) => EliceAbortError) => Promise<AllowedEliceChild>} deferElGenerator 
- * @param {El | ElContent<EliceText> | ElContent<EliceComment>} [placeholderEl] 
- * @param {El | ElContent<EliceText> | ElContent<EliceComment>} [errorEl] 
- * @returns {Elice | EliceText | EliceComment | EliceNode<any>}
+ * @template {AllowedEliceChild} T
+ * @param {(abortController: AbortController) => Promise<AllowedEliceChild>} deferGenerator 
+ * @param {T} [placeholder]
+ * @param {AllowedEliceChild | ((reason: Error) => AllowedEliceChild)} [error] 
+ * @returns {[T, EliceNode<any, any>]}
  */
-export function defer(deferElGenerator, placeholderEl, errorEl) {
-
-    /** @type {Elice | EliceText | EliceComment | EliceNode} */
-    let returnsPlaceholderEl;
+export function defer(deferGenerator, placeholder, error) {
 
     const abortController = new AbortController();
     let availableAbort = true;
 
-    if (placeholderEl) {
-        /** @type {El | ElContent<EliceText> | ElContent<EliceComment>} */
-        returnsPlaceholderEl = placeholderEl.elice;
-
-        const proto_mounted = returnsPlaceholderEl.$__mounted;
-        returnsPlaceholderEl.$__mounted = function(...args) {
-            proto_mounted.apply(this, args);
-            remoteController();
-        }
-
-        const proto_cleanup = returnsPlaceholderEl.cleanup;
-        returnsPlaceholderEl.cleanup = function(...args) {
-            if (availableAbort)
-                abortController.abort();
-            // @ts-ignore
-            proto_cleanup.apply(this, args);
-        }
+    const placeholderDataNode = new EliceNode();
+    placeholderDataNode.$__mounted = function(...args) {
+        if (this.isMounted) return;
+        
+        this.isMounted = true;
+        // @ts-ignore
+        this.life_events.mount.executeAll();
+        remoteController();
     }
-    else {
-        returnsPlaceholderEl = new EliceNode();
-        returnsPlaceholderEl.$__mounted = function(...args) {
-            EliceNode.prototype.$__mounted.apply(this, args);
-            remoteController();
-        }
-        returnsPlaceholderEl.cleanup = function(...args) {
-            if (availableAbort)
-                abortController.abort();
-            // @ts-ignore
-            EliceNode.prototype.$__mounted.apply(this, args);
-        }
+    placeholderDataNode.cleanup = function(...args) {
+        // @ts-ignore
+        EliceNode.prototype.cleanup.apply(this, args);
+
+        if (availableAbort)
+            abortController.abort(), availableAbort = false;
     }
 
 
@@ -66,87 +49,51 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
 
     function remoteController() {
 
-        isClient && deferElGenerator(abortController, EliceAbortError)
+        isClient && deferGenerator(abortController)
         .then(val => {
 
             availableAbort = false;
 
-            if (returnsPlaceholderEl.isUnmounted) return;
+            if (placeholderDataNode.isUnmounted) return;
 
-            if (returnsPlaceholderEl.parent) {
+            if (placeholderDataNode.parent) {
 
-                returnsPlaceholderEl.parent.__replaceChild(val, returnsPlaceholderEl.child_index, returnsPlaceholderEl.__dynamic_child_index);
+                placeholderDataNode.parent.__replaceChild(val, placeholderDataNode.child_index, placeholderDataNode.__dynamic_child_index);
                 return;
             }
 
-            else if (returnsPlaceholderEl.__rendered_target) {
+            placeholderDataNode.cleanup();
 
-                const wrapper = new Elice();
-                wrapper.appendChildren(val);
-
-                const result = wrapper.children;
-                wrapper.children = [];
-                wrapper.cleanup();
-
-                result.forEach(r => {
-
-                    if (!r) return;
-
-                    if (Array.isArray(r)) {
-                        switch (returnsPlaceholderEl.__rendered_position) {
-                            case EliceRenderPosition.beforebegin:
-                            case EliceRenderPosition.afterend: {
-                                for (let i = r.length - 1; i >= 0; i--) {
-                                    r[i].render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
-                                }
-                                break;
-                            }
-
-                            default: {
-                                for (let i = 0; i < r.length; i++) {
-                                    r[i].render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
-                                }
-                                break;
-                            }
-                        }
-
-                        return;
-                    }
-
-                    r.parent = undefined;
-
-                    r.render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
-                });
-            }
-
-            returnsPlaceholderEl.cleanup();
+            throw new EliceParentError;
         })
         .catch(e => {
 
+            if (!error) return console.error(e);
+
             availableAbort = false;
 
-            if (
-                returnsPlaceholderEl.isUnmounted
-                || e.name === "AbortError"
-                || e.name === eliceAbortErrorName
-            ) return;
+            if (placeholderDataNode.isUnmounted) return;
 
-            console.error(e);
+            if (placeholderDataNode.parent) {
 
-            if (!errorEl) return;
+                /** @type {AllowedEliceChild} */
+                let error_comp;
 
-            if (returnsPlaceholderEl.parent) {
+                if (typeof error === 'function') {
+                    error_comp = error(e);
+                }
+                else {
+                    error_comp = error;
+                    console.error(e);
+                }
 
-                returnsPlaceholderEl.parent.__replaceChild(errorEl, returnsPlaceholderEl.child_index, returnsPlaceholderEl.__dynamic_child_index);
+                placeholderDataNode.parent.__replaceChild(error_comp, placeholderDataNode.child_index, placeholderDataNode.__dynamic_child_index);
                 return;
             }
 
-            else if (returnsPlaceholderEl.__rendered_target) {
+            placeholderDataNode.cleanup();
 
-                errorEl.elice.render(returnsPlaceholderEl.__rendered_target, returnsPlaceholderEl.__rendered_position);
-            }
-
-            returnsPlaceholderEl.cleanup();
+            throw new EliceParentError;
         });
     }
 
@@ -154,5 +101,5 @@ export function defer(deferElGenerator, placeholderEl, errorEl) {
 
 
 
-    return returnsPlaceholderEl;
+    return [/** @type {T} */(placeholder), placeholderDataNode];
 }

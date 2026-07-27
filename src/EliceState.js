@@ -20,7 +20,7 @@ export function createState(initial_state) {
 export class EliceState extends EliceRefBase {
 
     /**
-     * @type {Set<EliceNode>} 
+     * @type {Set<WeakRef<EliceNode>>} 
      */
     #connected_elice = new Set();
 
@@ -40,14 +40,14 @@ export class EliceState extends EliceRefBase {
     }
 
     /** 
-     * @param {EliceNode} elice 
+     * @param {WeakRef<EliceNode>} elice 
      */
     __connectElice(elice) {
         this.#connected_elice.add(elice);
     }
 
     /** 
-     * @param {EliceNode} elice 
+     * @param {WeakRef<EliceNode>} elice 
      */
     __disconnectElice(elice) {
         this.#connected_elice.delete(elice);
@@ -86,7 +86,14 @@ export class EliceState extends EliceRefBase {
         this.#typeof_state = typeof_new_state;
 
         this.#connected_elice.forEach(el => {
-            el.reload();
+            const elice = el.deref();
+
+            if (elice) {
+                elice.reload();
+            }
+            else {
+                this.#connected_elice.delete(el);
+            }
         });
     }
 }
