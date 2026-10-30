@@ -5,6 +5,7 @@ import { EliceRenderPosition, EliceType } from "./types/enum.js";
 import { EliceRefList } from "./EliceRef.js";
 import { EliceEventMap, EliceLifeEventMap } from "./EliceEvent.js";
 
+
 // NOTE: undefined attribute -> remove, null attribute -> remain, non-value att
 
     /* - - - */
