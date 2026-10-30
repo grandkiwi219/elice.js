@@ -107,14 +107,14 @@ export class EliceStyle extends EliceProperty {
     }
 
     /**
-     * @returns {string | null}
+     * @returns {string | null | undefined}
      */
     getValueStr() {
         const val = this._value;
 
-        if (val === null) return null;
+        if (val === undefined) return undefined;
 
-        if (!val) return '';
+        if (val === null) return null;
 
         const typeof_val = typeof val;
 
@@ -199,9 +199,9 @@ export class EliceStyle extends EliceProperty {
 export class EliceClass extends EliceProperty {
 
     /** @type {EliceInitClassValue} */
-    #init_class = undefined;
-    /** @type {string | null} */
-    #str_value = null;
+    #init_class = [];
+    /** @type {string | null | undefined} */
+    #str_value = undefined;
 
     /**
      * @param {EliceClassValue | string | null} [value] 
@@ -217,11 +217,11 @@ export class EliceClass extends EliceProperty {
      * @param {DOMTokenList} [classList]
      */
     initClass(classList = undefined) {
-        this.#init_class = classList ? [...classList] : undefined;
+        this.#init_class = classList ? [...classList] : [];
     }
 
     /**
-     * @returns {string | null}
+     * @returns {string | null | undefined}
      */
     getValueStr() {
         return this.#str_value;
@@ -231,12 +231,10 @@ export class EliceClass extends EliceProperty {
      * @param {EliceClassValue | string | null} [new_value]
      */
     setValue(new_value = undefined) {
-        if (typeof new_value === "string") {
-            this.#processValue(new_value);
-        }
 
-        else if (Array.isArray(new_value)) {
-            this.#filterArrayValue(new_value);
+        if (new_value === undefined) {
+            this.#str_value = undefined;
+            this._value = undefined;
         }
 
         else if (new_value === null) {
@@ -244,13 +242,13 @@ export class EliceClass extends EliceProperty {
             this._value = null;
         }
 
-        else if (!new_value) {
-            this.#str_value = "";
-            this._value = undefined;
+        else if (Array.isArray(new_value)) {
+            this.#filterArrayValue(new_value);
         }
-
-        else
-            return false;
+        
+        else {
+            this.#processValue(new_value);
+        }
 
         return true;
     }
@@ -284,12 +282,13 @@ export class EliceClass extends EliceProperty {
      * @param {string} value 
      */
     #processValue(value) {
+        this._value = ('' + value).split(" ");
         this.#str_value = value;
-        this._value = value.split(" ");
     }
 
     cleanup() {
         super.cleanup();
+        // @ts-ignore
         this.#init_class = undefined;
         this.#str_value = "";
     }

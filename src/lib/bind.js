@@ -1,8 +1,7 @@
 import { EliceLifeEvent } from "../EliceEvent.js";
-import { EliceType } from "../types/enum.js";
 
 /**
- * @import { Elice, EliceNode } from "../Elice.js"
+ * @import { EliceNode } from "../Elice.js"
  */
 
 /**
@@ -16,7 +15,7 @@ import { EliceType } from "../types/enum.js";
  * @param {new (val: any, fn?: function(): any) => E} ElProp 
  * @returns {E}
  */
-export function __bindInitValue(value, ElProp) {
+export function __bindInitProperty(value, ElProp) {
     let val, fn;
     if (typeof value === "function") {
         val = value();
@@ -27,6 +26,21 @@ export function __bindInitValue(value, ElProp) {
         fn = undefined;
     }
     return new ElProp(val, fn);
+}
+
+/**
+ * @param {*} value 
+ * @param {EliceProperty} ElProp 
+ */
+export function __bindInitValue(value, ElProp) {
+    if (typeof value === "function") {
+        ElProp.setGenerator(value);
+        ElProp.updateValue();
+    }
+    else {
+        ElProp.setValue(value);
+        ElProp.setGenerator(undefined);
+    }
 }
 
 /**

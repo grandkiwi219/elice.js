@@ -1,12 +1,24 @@
 
-/** 
- * @type {(tag: EliceTagValue, __tag_is_HTMLElement: boolean, xmlns?: EliceXmlNamespaceURI) => HTMLElement | Element | undefined}
+/**
+ * @import {
+ *  Elice
+ * } from "../Elice.js"
  */
-export function __generateElement(tag, __tag_is_HTMLElement, xmlns) {
 
-    if (__tag_is_HTMLElement) {
+/** 
+ * @type {(elice: Elice, tag: EliceTagValue) => HTMLElement | Element | undefined}
+ */
+export function __generateElement(elice, tag) {
+
+    if (elice.__tag_is_HTMLElement) {
         return /** @type {HTMLElement} */(tag);
     }
+
+    const xmlns_value = elice.xmlns.getValue();
+    if (xmlns_value === undefined && elice.parent)
+        elice.xmlns.setValue(elice.parent.xmlns.getValue());
+
+    const xmlns = elice.xmlns.getURI();
 
     if (typeof tag === 'string') {
         if (xmlns) {

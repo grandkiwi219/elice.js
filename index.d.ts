@@ -141,7 +141,7 @@ declare global {
     type EliceStyleGenerator = (init_style: EliceInitStyleValue) => EliceStyleValue | undefined;
 
     type EliceClassValue = string[];
-    type EliceInitClassValue = string[] | undefined;
+    type EliceInitClassValue = string[];
     /** If the current environment is a browser and the target is an HTMLElement, 'init_class' exists. */
     type EliceClassGenerator = (init_class: EliceInitClassValue) => EliceClassValue | string | null | undefined;
 
